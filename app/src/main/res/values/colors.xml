@@ -1,5 +1,5 @@
 <resources>
-    <color name="launcher_background">#21180D</color>
-    <color name="app_background">#17130D</color>
-    <color name="gold_accent">#F3BD4D</color>
+    <color name="launcher_background">#172331</color>
+    <color name="app_background">#0D1219</color>
+    <color name="gold_accent">#E5AD50</color>
 </resources>

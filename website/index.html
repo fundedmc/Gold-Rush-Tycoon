@@ -1,54 +1,162 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#17130d">
-<meta name="description" content="Dig deep, build your mining empire and discover legendary treasure in Gold Rush Tycoon.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Gold Rush Tycoon</title>
-<link rel="stylesheet" href="./shared/styles.css">
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151d">
+  <meta name="description" content="Baue dein eigenes Unternehmensimperium auf. Gründe Firmen, stelle Manager ein, investiere und wachse auch offline weiter.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./shared/styles.css">
+  <title>Gold Rush Tycoon — Business Empire</title>
 </head>
 <body>
-<div class="app" id="app">
-<header class="top"><div class="brand"><div class="logo">⛏️</div><div><div class="eyebrow">IDLE MINING EMPIRE</div><h1>GOLD RUSH <span class="gold">TYCOON</span></h1></div></div><div class="top-actions"><a class="iconbtn" id="installAppBtn" href="https://github.com" aria-label="Download Android app" title="Download Android app">⬇️</a><button class="iconbtn" id="soundBtn" aria-label="Toggle sound">🔔</button><button class="iconbtn" id="saveBtn" aria-label="Save game">💾</button></div></header>
-<section class="stats">
-<div class="stat"><label>💰 GOLD</label><strong class="gold" id="gold">0</strong></div><div class="stat"><label>⚡ GOLD / SEC</label><strong id="gps">0</strong></div><div class="stat"><label>👆 GOLD / HIT</label><strong id="gph">1</strong></div><div class="stat"><label>⭐ MINER LEVEL</label><strong id="level">1</strong></div>
-</section>
-<div class="layout"><main>
-<section class="mine"><div class="mine-head"><div><div class="eyebrow" id="regionEyebrow">CURRENT CLAIM</div><h2 id="regionName">🌲 Whispering Woods</h2><div class="section-sub" id="regionDesc">Your first little gold claim.</div></div><span class="region-tag" id="regionTag">ZONE 1</span></div>
-<div class="scene"><div class="ambient"></div><div class="rock" id="rock">🪨</div><div class="rock-title" id="rockName">Ancient Boulder</div><div class="rock-hp" id="rockHp">100 / 100 HP</div><div class="hp-wrap"><div class="hp" id="hpBar"></div></div></div>
-<div class="mine-footer"><button class="primary digbtn" id="digBtn">⛏️  MINE NOW!</button><div class="hint" id="mineHint">Tap to chip away. Break the rock for a bonus treasure reward.</div></div></section>
-<nav class="tabs" aria-label="Game sections"><button class="tab active" data-tab="upgrades">⚒️ Upgrades</button><button class="tab" data-tab="world">🌎 Worlds</button><button class="tab" data-tab="workers">👷 Crew</button><button class="tab" data-tab="quests">📜 Quests</button><button class="tab" data-tab="collection">💎 Vault</button><button class="tab" data-tab="rank">🏆 Ranks</button></nav>
-<section class="content-card"><h3 id="sectionTitle">⚒️ Workshop</h3><div class="section-sub" id="sectionSub">Build a stronger mining operation.</div><div id="section"></div></section>
-</main><aside class="side">
-<section class="sidecard"><h3>📈 Empire Overview</h3><div class="minirow"><span>⛏️ Rocks broken</span><b id="rocksBroken">0</b></div><div class="minirow"><span>💎 Treasures found</span><b id="treasureCount">0</b></div><div class="minirow"><span>👷 Workers hired</span><b id="workerCount">0</b></div><div class="minirow"><span>✨ Prestige</span><b id="prestigeCount">0</b></div></section>
-<section class="sidecard"><h3>🎁 Daily Bonus</h3><p style="font-size:12px;color:var(--muted);margin:0 0 10px" id="dailyText">Come back each day for a growing reward.</p><button class="primary" style="width:100%;padding:10px" id="dailyBtn">CLAIM DAILY GIFT</button></section>
-<section class="sidecard"><h3>🎯 Next Milestone</h3><div id="milestoneText" style="font-size:12px;color:var(--muted)">Break your first rock!</div><div class="progress"><span id="milestoneBar" style="width:0%"></span></div></section>
-<section class="sidecard prestige"><h3>🌟 Prestige Portal</h3><p style="font-size:12px;color:#d4c0e8;margin:0 0 10px">Reset your run for permanent income power. Your prestige stars make every future run stronger.</p><div class="minirow"><span>Available stars</span><b id="prestigeGain">0</b></div><button class="primary" id="prestigeBtn" style="width:100%;margin-top:10px;padding:10px">ASCEND</button></section>
-</aside></div>
-<section class="content-card" id="getApp" style="margin-top:18px"><h3>📱 Play anywhere</h3><div class="section-sub">Install Gold Rush Tycoon on Android or add the web version to your home screen.</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><a class="primary" id="apkDownload" href="https://github.com" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 18px">DOWNLOAD ANDROID APK</a><button class="primary" id="pwaInstall" type="button" style="display:none;padding:12px 18px">INSTALL WEB APP</button><a class="primary" id="sourceLink" href="https://github.com" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 18px">GITHUB PROJECT</a></div><p style="font-size:12px;color:var(--muted);margin:12px 0 0">Android APK builds are published in GitHub Releases. The web version can also be installed from your browser menu.</p></section><div class="footer">GOLD RUSH TYCOON · Your empire never stops growing · Progress is saved on this device</div>
-</div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
-(() => {
-  const parts = location.pathname.split('/').filter(Boolean);
-  const owner = location.hostname.endsWith('github.io') ? location.hostname.split('.')[0] : null;
-  const repo = owner && parts.length ? parts[0] : null;
-  const repoUrl = owner && repo ? `https://github.com/${owner}/${repo}` : 'https://github.com';
-  const releaseUrl = `${repoUrl}/releases/latest/download/GoldRushTycoon.apk`;
-  for (const id of ['installAppBtn', 'apkDownload']) { const el = document.getElementById(id); if (el) el.href = releaseUrl; }
-  const source = document.getElementById('sourceLink'); if (source) source.href = repoUrl;
-  let installPrompt = null;
-  const installButton = document.getElementById('pwaInstall');
-  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; if (installButton) installButton.style.display = 'inline-flex'; });
-  if (installButton) installButton.addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; installButton.style.display = 'none'; });
-})();
-</script>
-<script src="./shared/game.js"></script>
+  <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 10.5 5 4h14l2 6.5"/><path d="M4 10.5V20h16v-9.5M3 10.5c0 2 3 2 3 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 3 2 3 0"/><path d="M9 20v-5h6v5"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.8 9.2A2 2 0 0 0 5.9 21h12.2a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M8 15h8M9 18h6"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h8M8 18h5"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M2 21h20M16 9h3a2 2 0 0 1 2 2v10"/><path d="M8 7h3M8 11h3M8 15h3M8 19h3M18 13h1M18 17h1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 2 6-7"/><path d="M16 5h4v4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18M16 14h5"/><circle cx="16" cy="14" r=".7"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-9"/><path d="M15 6h6v6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 7 5 4 4-7 4 7 5-4-2 13H5L3 7Z"/><path d="M5 17h14"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-2.8L12 2Z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 8h13v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8ZM17 10h2a2 2 0 1 1 0 4h-2M7 3v2M12 3v2"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 8h16l-1 13H5L4 8ZM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="m4 14 2-6h12l2 6v5h-2v-2H6v2H4v-5Z"/><path d="M6 14h12M7 18h.01M17 18h.01"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6 9v6M3 10v4M18 9v6M21 10v4M6 12h12"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
+    <symbol id="i-hotel" viewBox="0 0 24 24"><path d="M4 21V5h16v16M2 21h20M8 9h2M14 9h2M8 13h2M14 13h2M10 21v-4h4v4"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M3 21V10l6 3V9l6 4V6l6 3v12H3ZM7 17h2M13 17h2M18 17h1M16 6V3h3v4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10H3V11Z"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-google" viewBox="0 0 24 24"><path d="M21 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.1a4.4 4.4 0 0 1-1.9 2.9v2.4h3.1c1.8-1.7 2.7-4.1 2.7-7.1Z"/><path d="M12 21c2.5 0 4.6-.8 6.2-2.2l-3.1-2.4c-.9.6-1.9.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H3.7v2.5A9 9 0 0 0 12 21Z"/><path d="M6.9 13.5a5.4 5.4 0 0 1 0-3.1V7.9H3.7a9 9 0 0 0 0 8.1l3.2-2.5Z"/><path d="M12 6.6c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9 9 0 0 0 3.7 7.9l3.2 2.5C7.6 8.2 9.6 6.6 12 6.6Z"/></symbol>
+  </svg>
 
-</body></html>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Gold Rush Tycoon Übersicht">
+        <span class="brand-mark"><svg><use href="#i-building"/></svg></span>
+        <span class="brand-copy"><strong>GOLD RUSH <em>TYCOON</em></strong><small>BUILD YOUR EMPIRE</small></span>
+      </a>
+      <div class="topbar-right">
+        <a class="apk-download" id="apkDownload" href="#" target="_blank" rel="noopener noreferrer" aria-label="Android-App herunterladen"><svg><use href="#i-download"/></svg><span>Android-App</span></a>
+        <div class="save-status" id="saveStatus"><span class="status-dot"></span><span>Lokaler Spielstand</span></div>
+        <button class="profile-button" id="accountButton" type="button"><span class="avatar" id="avatarInitial">G</span><span class="profile-button-label" id="accountButtonLabel">Gastkonto</span><svg><use href="#i-chevron"/></svg></button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="side-label">UNTERNEHMEN</div>
+        <nav class="main-nav" id="mainNav">
+          <button class="nav-item active" data-view="overview"><svg><use href="#i-grid"/></svg><span>Übersicht</span></button>
+          <button class="nav-item" data-view="businesses"><svg><use href="#i-store"/></svg><span>Unternehmen</span><span class="nav-count" id="businessNavCount">1</span></button>
+          <button class="nav-item" data-view="research"><svg><use href="#i-flask"/></svg><span>Forschung</span></button>
+          <button class="nav-item" data-view="contracts"><svg><use href="#i-clipboard"/></svg><span>Aufträge</span></button>
+          <button class="nav-item" data-view="assets"><svg><use href="#i-building"/></svg><span>Immobilien</span></button>
+        </nav>
+        <div class="sidebar-divider"></div>
+        <div class="side-label">PERSÖNLICH</div>
+        <nav class="main-nav">
+          <button class="nav-item" data-view="profile"><svg><use href="#i-user"/></svg><span>Gründerprofil</span></button>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <div class="investor-card">
+          <div class="investor-icon"><svg><use href="#i-crown"/></svg></div>
+          <div class="investor-title">Investor werden</div>
+          <div class="investor-copy">Setze dein Imperium zurück und sichere dir dauerhafte Anteile.</div>
+          <button type="button" class="investor-link" data-action="open-investor">Zum Börsengang <svg><use href="#i-arrow"/></svg></button>
+        </div>
+        <div class="sidebar-foot">GOLD RUSH TYCOON <span>v3.0</span></div>
+      </aside>
+
+      <main class="main-content">
+        <section class="headline-row">
+          <div><div class="eyebrow" id="pageEyebrow">DEIN UNTERNEHMEN</div><h1 id="pageTitle">Guten Tag, Gründer.</h1><p id="pageSubtitle">Dein nächster großer Schritt beginnt mit einer guten Investition.</p></div>
+          <div class="headline-actions"><button class="button button-quiet" data-action="daily-reward"><svg><use href="#i-clock"/></svg><span>Tagesbonus</span><span class="reward-dot" id="dailyDot"></span></button><button class="button button-primary" data-action="manual-sale"><svg><use href="#i-trend"/></svg> Verkauf abschließen <kbd>+$</kbd></button></div>
+        </section>
+
+        <section class="metric-grid" aria-label="Unternehmenskennzahlen">
+          <article class="metric-card metric-cash"><div class="metric-top"><span>VERFÜGBARES KAPITAL</span><span class="metric-icon"><svg><use href="#i-wallet"/></svg></span></div><div class="metric-value" id="metricCash">$ 300</div><div class="metric-foot"><span class="metric-live"></span><span>Liquide Mittel</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>UMSATZ / STUNDE</span><span class="metric-icon"><svg><use href="#i-chart"/></svg></span></div><div class="metric-value" id="metricHourly">$ 0</div><div class="metric-foot"><span class="metric-positive" id="metricHourlySub">0 aktive Manager</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>UNTERNEHMENSWERT</span><span class="metric-icon"><svg><use href="#i-building"/></svg></span></div><div class="metric-value" id="metricWorth">$ 0</div><div class="metric-foot"><span id="metricWorthSub">Dein gesamtes Vermögen</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>REPUTATION</span><span class="metric-icon"><svg><use href="#i-target"/></svg></span></div><div class="metric-value" id="metricReputation">0</div><div class="metric-foot"><span id="metricLevel">Gründer-Level 1</span></div></article>
+        </section>
+
+        <div id="viewContainer" class="view-container" aria-live="polite"></div>
+        <footer class="app-footer"><span>GOLD RUSH TYCOON</span><span>Eine Entscheidung nach der anderen. Ein Imperium nach dem anderen.</span><button type="button" data-action="export-save">Spielstand exportieren</button></footer>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" id="mobileNav" aria-label="Hauptnavigation">
+    <button class="mobile-nav-item active" data-view="overview"><svg><use href="#i-grid"/></svg><span>Start</span></button>
+    <button class="mobile-nav-item" data-view="businesses"><svg><use href="#i-store"/></svg><span>Firmen</span></button>
+    <button class="mobile-nav-item" data-view="research"><svg><use href="#i-flask"/></svg><span>Forschung</span></button>
+    <button class="mobile-nav-item" data-view="contracts"><svg><use href="#i-clipboard"/></svg><span>Aufträge</span></button>
+    <button class="mobile-nav-item" data-view="profile"><svg><use href="#i-user"/></svg><span>Profil</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="accountModal" aria-hidden="true">
+    <section class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+      <button class="modal-close" type="button" data-action="close-modal"><svg><use href="#i-x"/></svg></button>
+      <div class="modal-brand"><span class="brand-mark"><svg><use href="#i-building"/></svg></span><span class="eyebrow">FOUNDER ACCESS</span></div>
+      <h2 id="accountTitle">Dein Imperium. Überall.</h2>
+      <p class="modal-copy">Erstelle ein Konto, synchronisiere deinen Fortschritt und spiele auf Website und Android mit demselben Spielstand.</p>
+      <div id="accountModalBody"></div>
+      <div class="modal-footnote"><svg><use href="#i-lock"/></svg> Dein Spielstand wird über eine sichere HTTPS-Verbindung übertragen und deinem Konto zugeordnet.</div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="offlineModal" aria-hidden="true">
+    <section class="modal offline-modal" role="dialog" aria-modal="true" aria-labelledby="offlineTitle">
+      <div class="offline-icon"><svg><use href="#i-trend"/></svg></div>
+      <div class="eyebrow">WÄHREND DEINER ABWESENHEIT</div>
+      <h2 id="offlineTitle">Deine Firmen liefen weiter.</h2>
+      <p class="modal-copy" id="offlineCopy">Deine Manager haben Umsätze erwirtschaftet.</p>
+      <div class="offline-amount" id="offlineAmount">+$ 0</div>
+      <button type="button" class="button button-primary button-wide" data-action="close-modal">Weiter zum Unternehmen <svg><use href="#i-arrow"/></svg></button>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./shared/config.js"></script>
+  <script src="./shared/game.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="./shared/cloud.js"></script>
+  <script>
+    (() => {
+      const parts = location.pathname.split('/').filter(Boolean);
+      const isPages = location.hostname.endsWith('github.io');
+      const owner = isPages ? location.hostname.split('.')[0] : 'fundedmc';
+      const repo = isPages && parts.length ? parts[0] : 'Gold-Rush-Tycoon';
+      const repoUrl = `https://github.com/${owner}/${repo}`;
+      window.TYCOON_RELEASE_URL = `${repoUrl}/releases/latest/download/GoldRushTycoon.apk`;
+      const apkLink = document.getElementById('apkDownload');
+      if (apkLink) apkLink.href = window.TYCOON_RELEASE_URL;
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

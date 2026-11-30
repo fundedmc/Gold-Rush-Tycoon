@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def ciRunNumber = Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+def ciVersionName = '2.0.' + ciRunNumber
+
 android {
     namespace 'com.goldrushtycoon.app'
     compileSdk 36
@@ -10,8 +13,8 @@ android {
         applicationId 'com.goldrushtycoon.app'
         minSdk 23
         targetSdk 36
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        versionCode = ciRunNumber
+        versionName = ciVersionName
     }
 
     compileOptions {
@@ -33,8 +36,6 @@ android {
 
     buildTypes {
         debug {
-            // Keep the same application ID for debug and release packages.
-            // A stable release signing key is still required for seamless updates.
             versionNameSuffix '-debug'
         }
         release {
@@ -47,8 +48,7 @@ android {
     }
 }
 
-
-// The Android APK and GitHub Pages website always use the same web game source.
+// The website and APK always use the exact same game files.
 tasks.register('syncWebsiteAssets', Sync) {
     from(rootProject.file('website'))
     into(layout.projectDirectory.dir('src/main/assets/www'))
@@ -56,4 +56,8 @@ tasks.register('syncWebsiteAssets', Sync) {
 
 tasks.named('preBuild').configure {
     dependsOn(tasks.named('syncWebsiteAssets'))
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
 }

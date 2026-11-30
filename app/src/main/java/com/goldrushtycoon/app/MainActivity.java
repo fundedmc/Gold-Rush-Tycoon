@@ -20,15 +20,22 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONObject;
+
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
     private static final int REQUEST_EXPORT_SAVE = 4107;
-    private static final int BACKGROUND = Color.rgb(23, 19, 13);
+    private static final int BACKGROUND = Color.rgb(13, 18, 25);
+    private static final String APP_ASSET_HOST = "appassets.androidplatform.net";
 
     private WebView webView;
+    private WebViewAssetLoader assetLoader;
     private String pendingSaveJson;
+    private String pendingAuthCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,8 +50,17 @@ public final class MainActivity extends Activity {
             window.setNavigationBarContrastEnforced(false);
         }
 
+        if (getIntent() != null && getIntent().getData() != null) {
+            pendingAuthCallback = getIntent().getData().toString();
+        }
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BACKGROUND);
+
+        assetLoader = new WebViewAssetLoader.Builder()
+                .setDomain(APP_ASSET_HOST)
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
 
         webView = new WebView(this);
         webView.setBackgroundColor(BACKGROUND);
@@ -58,10 +74,8 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setSupportZoom(false);
@@ -80,19 +94,35 @@ public final class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                String path = uri.getPath();
-                boolean isBundledAsset = "file".equals(uri.getScheme())
-                        && path != null
-                        && path.startsWith("/android_asset/www/");
-                return !isBundledAsset;
+                if ("https".equalsIgnoreCase(uri.getScheme()) && APP_ASSET_HOST.equalsIgnoreCase(uri.getHost())) {
+                    return false;
+                }
+                openExternalUri(uri);
+                return true;
             }
 
             @SuppressWarnings("deprecation")
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return url == null || !url.startsWith("file:///android_asset/www/");
+                Uri uri = Uri.parse(url);
+                if ("https".equalsIgnoreCase(uri.getScheme()) && APP_ASSET_HOST.equalsIgnoreCase(uri.getHost())) {
+                    return false;
+                }
+                openExternalUri(uri);
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                deliverPendingAuthCallback();
             }
         });
 
@@ -103,7 +133,7 @@ public final class MainActivity extends Activity {
         setContentView(root);
         applySystemInsets(root);
 
-        webView.loadUrl("file:///android_asset/www/index.html");
+        webView.loadUrl("https://" + APP_ASSET_HOST + "/assets/www/index.html");
     }
 
     private void applySystemInsets(FrameLayout root) {
@@ -125,13 +155,42 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void openExternalUri(Uri uri) {
+        if (uri == null) return;
+        String scheme = uri.getScheme();
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            startActivity(intent);
+        } catch (Exception exception) {
+            Toast.makeText(this, "Kein Browser für diesen Link verfügbar.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri uri = intent != null ? intent.getData() : null;
+        if (uri != null && "goldrushtycoon".equalsIgnoreCase(uri.getScheme())
+                && "auth-callback".equalsIgnoreCase(uri.getHost())) {
+            pendingAuthCallback = uri.toString();
+            deliverPendingAuthCallback();
+        }
+    }
+
+    private void deliverPendingAuthCallback() {
+        if (webView == null || pendingAuthCallback == null || webView.getProgress() < 100) return;
+        final String callback = pendingAuthCallback;
+        pendingAuthCallback = null;
+        String js = "window.handleNativeAuthCallback && window.handleNativeAuthCallback(" + JSONObject.quote(callback) + ");";
+        webView.evaluateJavascript(js, null);
+    }
+
     @Override
     protected void onPause() {
         if (webView != null) {
-            webView.evaluateJavascript(
-                    "(function(){if(window.persistGameNow){window.persistGameNow();}})();",
-                    null
-            );
+            webView.evaluateJavascript("(function(){if(window.persistGameNow){window.persistGameNow();}})();", null);
             webView.onPause();
         }
         super.onPause();
@@ -140,34 +199,28 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) {
-            webView.onResume();
-        }
+        if (webView != null) webView.onResume();
     }
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_EXPORT_SAVE) return;
-
         if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingSaveJson != null) {
             Uri destination = data.getData();
             try (OutputStream output = getContentResolver().openOutputStream(destination, "w")) {
                 if (output == null) throw new IllegalStateException("Could not open the selected file.");
                 output.write(pendingSaveJson.getBytes(StandardCharsets.UTF_8));
                 output.flush();
-                Toast.makeText(this, "Save exported successfully.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Spielstand exportiert.", Toast.LENGTH_LONG).show();
             } catch (Exception exception) {
-                Toast.makeText(this, "Could not export the save file.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Spielstand konnte nicht exportiert werden.", Toast.LENGTH_LONG).show();
             }
         }
         pendingSaveJson = null;
@@ -176,10 +229,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (webView != null) {
-            webView.evaluateJavascript(
-                    "(function(){if(window.persistGameNow){window.persistGameNow();}})();",
-                    null
-            );
+            webView.evaluateJavascript("(function(){if(window.persistGameNow){window.persistGameNow();}})();", null);
             webView.stopLoading();
             webView.removeJavascriptInterface("AndroidApp");
             webView.setWebChromeClient(null);
@@ -199,15 +249,12 @@ public final class MainActivity extends Activity {
                     Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
                     if (vibrator == null || !vibrator.hasVibrator()) return;
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(VibrationEffect.createOneShot(
-                                duration,
-                                VibrationEffect.DEFAULT_AMPLITUDE
-                        ));
+                        vibrator.vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE));
                     } else {
                         vibrator.vibrate(duration);
                     }
                 } catch (Exception ignored) {
-                    // Haptics are optional; gameplay continues without them.
+                    // Haptics are optional.
                 }
             });
         }
@@ -220,14 +267,20 @@ public final class MainActivity extends Activity {
                 Intent createDocument = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 createDocument.addCategory(Intent.CATEGORY_OPENABLE);
                 createDocument.setType("application/json");
-                createDocument.putExtra(Intent.EXTRA_TITLE, "gold-rush-save.json");
+                createDocument.putExtra(Intent.EXTRA_TITLE, "gold-rush-tycoon-save.json");
                 try {
                     startActivityForResult(createDocument, REQUEST_EXPORT_SAVE);
                 } catch (Exception exception) {
                     pendingSaveJson = null;
-                    Toast.makeText(MainActivity.this, "No file app is available to export the save.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, "Keine Datei-App zum Exportieren verfügbar.", Toast.LENGTH_LONG).show();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void openExternal(String value) {
+            if (value == null || value.length() > 4096) return;
+            runOnUiThread(() -> openExternalUri(Uri.parse(value)));
         }
     }
 }
