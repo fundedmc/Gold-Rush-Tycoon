@@ -8,20 +8,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   actions: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: gold-rush-publish-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -45,9 +45,16 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      - name: Install Android SDK Platform 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
       - name: Verify project structure
         shell: bash
         run: |
+          set -euo pipefail
           test -f settings.gradle
           test -f build.gradle
           test -f app/build.gradle
@@ -58,41 +65,57 @@ jobs:
           java --version
           gradle --version
 
-      - name: Install Android SDK Platform 36
-        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
-
       - name: Build installable Android APK
+        id: gradle-build
         shell: bash
         run: |
-          set -euo pipefail
-          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+          set -uo pipefail
+          LOG_FILE="$RUNNER_TEMP/gradle-build.log"
+
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gold-rush-release.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/gold-rush-release.jks"
-            gradle --no-daemon --stacktrace --info assembleRelease
+            echo "A release keystore was supplied; building the signed release APK."
+            gradle --no-daemon --stacktrace --info assembleRelease 2>&1 | tee "$LOG_FILE"
+            build_status=${PIPESTATUS[0]}
           else
             echo "No release keystore configured; building an installable debug-signed APK."
-            gradle --no-daemon --stacktrace --info assembleDebug
+            gradle --no-daemon --stacktrace --info assembleDebug 2>&1 | tee "$LOG_FILE"
+            build_status=${PIPESTATUS[0]}
           fi
+
+          exit "$build_status"
+
+      - name: Upload Gradle diagnostic log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Android-Gradle-Diagnostic-Log
+          path: ${{ runner.temp }}/gradle-build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Prepare APK download
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+
+          if [[ -f app/build/outputs/apk/release/app-release.apk ]]; then
             cp app/build/outputs/apk/release/app-release.apk dist/GoldRushTycoon.apk
-          elif [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+          elif [[ -f app/build/outputs/apk/debug/app-debug.apk ]]; then
             cp app/build/outputs/apk/debug/app-debug.apk dist/GoldRushTycoon.apk
           else
             echo "APK output was not generated." >&2
             find app/build/outputs -maxdepth 5 -type f -print || true
             exit 1
           fi
+
           sha256sum dist/GoldRushTycoon.apk > dist/GoldRushTycoon.apk.sha256
           ls -lh dist/
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: GoldRushTycoon-Android-APK
           path: dist/GoldRushTycoon.apk*
@@ -103,7 +126,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
+          set -euo pipefail
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" \
               --title "Gold Rush Tycoon $GITHUB_REF_NAME" \
@@ -111,14 +136,15 @@ jobs:
           fi
           gh release upload "$GITHUB_REF_NAME" dist/GoldRushTycoon.apk dist/GoldRushTycoon.apk.sha256 --clobber
 
-  website:
-    name: Publish website to GitHub Pages
+  website-build:
+    name: Build website artifact
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -135,13 +161,28 @@ jobs:
           find public -maxdepth 3 -type f -print
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages
           path: public
 
+  website-deploy:
+    name: Deploy website to GitHub Pages
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    needs: website-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v5
