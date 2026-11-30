@@ -1,13 +1,13 @@
 {
-  "name": "Gold Rush Tycoon — Business Empire",
-  "short_name": "Gold Rush Tycoon",
-  "description": "Gründe Unternehmen, stelle Manager ein und baue dein eigenes Business-Imperium auf.",
+  "name": "Gold Rush Tycoon",
+  "short_name": "Gold Rush",
+  "description": "Ein mobiles Idle-Tycoon-Spiel mit Mitarbeitern, regelmäßigen Einnahmen und vielen Upgrades.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0d1219",
-  "theme_color": "#0d1219",
+  "background_color": "#10151c",
+  "theme_color": "#10151c",
   "icons": [
     {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
     {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}

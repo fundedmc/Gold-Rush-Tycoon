@@ -1,82 +1,59 @@
-# Supabase-Konto und Cloud-Spielstände einrichten
+# Supabase setup for Gold Rush Tycoon
 
-Die Website und die Android-App können denselben Supabase-Account verwenden. Das Spiel bleibt auch ohne Supabase als lokales Gastspiel spielbar. Echte Registrierung, Google-Anmeldung und Cloud-Synchronisierung werden erst aktiv, wenn du dein eigenes Supabase-Projekt einträgst.
+The game can run in local-account mode without Supabase. Configure Supabase to enable accounts and game saves shared between the website and Android app.
 
-## 1. Supabase-Projekt erstellen
+## 1. Create the project and database tables
 
-1. Öffne https://supabase.com/ und erstelle ein kostenloses Projekt.
-2. Notiere dir das Datenbankpasswort sicher. Es wird nicht in die App eingetragen.
-3. Öffne **Project Settings → API**.
-4. Kopiere **Project URL** und den öffentlichen **anon / publishable key**.
-5. Trage beide Werte in `website/shared/config.js` ein:
+1. Create a project at https://supabase.com/.
+2. Open SQL Editor → New query.
+3. Paste and run `supabase/schema.sql` from this repository.
+4. Check that `profiles` and `game_saves` exist under the public schema.
+
+The schema enables Row Level Security. A signed-in user can read and write only the row whose `id` / `user_id` matches `auth.uid()`.
+
+## 2. Configure public application settings
+
+In Project Settings → API, copy the Project URL and the public `anon` key. Add them to `website/shared/config.js`:
 
 ```js
 window.TYCOON_CONFIG = {
-  SUPABASE_URL: 'https://DEIN-PROJEKT.supabase.co',
-  SUPABASE_ANON_KEY: 'DEIN_PUBLIC_ANON_KEY'
+  SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',
+  SUPABASE_ANON_KEY: 'YOUR_PUBLIC_ANON_KEY'
 };
 ```
 
-Nur den öffentlichen anon/publishable key verwenden. Niemals den `service_role`-Key, das Datenbankpasswort oder andere Geheimnisse in Website, APK oder GitHub eintragen.
+Never use the `service_role` key in this file. It is not safe to publish.
 
-## 2. Datenbanktabellen und Zugriffsschutz erstellen
+## 3. Authentication URLs
 
-1. Öffne im Supabase-Projekt **SQL Editor**.
-2. Öffne die Datei `supabase/schema.sql` aus diesem Repository.
-3. Führe den vollständigen SQL-Inhalt aus.
-4. Kontrolliere unter **Table Editor**, dass `profiles` und `game_saves` existieren.
+In Authentication → URL Configuration:
 
-Die Tabellen verwenden Row Level Security. Ein angemeldeter Benutzer kann ausschließlich das eigene Profil und den eigenen Spielstand lesen oder bearbeiten. Der Browser erhält keinen Service-Role-Zugang.
+- Set the Site URL to `https://fundedmc.github.io/Gold-Rush-Tycoon/`.
+- Add `https://fundedmc.github.io/Gold-Rush-Tycoon/` to Redirect URLs.
+- Add `goldrushtycoon://auth-callback` to Redirect URLs for the Android OAuth return.
 
-## 3. E-Mail-Registrierung aktivieren
+For preview deployments or a different domain, add those exact URLs too.
 
-1. Öffne **Authentication → Providers → Email**.
-2. Aktiviere Email Provider.
-3. Für Tests kannst du E-Mail-Bestätigung vorübergehend deaktivieren. Für den öffentlichen Betrieb solltest du E-Mail-Bestätigung aktivieren und SMTP konfigurieren.
-4. Unter **Authentication → URL Configuration** setze die Site URL auf:
+Email/password sign-up uses Supabase Auth. If email confirmation is enabled, the user must confirm the email before the game unlocks.
 
-`https://fundedmc.github.io/Gold-Rush-Tycoon/`
+## 4. Google provider (optional)
 
-Füge unter Redirect URLs außerdem hinzu:
+1. In Supabase Authentication → Providers, enable Google.
+2. Create an OAuth client in Google Cloud Console.
+3. Add the Supabase callback URL shown in the Google provider settings as an authorized redirect URI (normally `https://YOUR-PROJECT.supabase.co/auth/v1/callback`).
+4. Paste the Google client ID and secret into the Supabase Google provider settings.
+5. Save, deploy the website and rebuild the Android APK.
 
-`https://fundedmc.github.io/Gold-Rush-Tycoon/`
+The website uses the current HTTPS page as its OAuth return. Android opens the provider in the external browser and returns through `goldrushtycoon://auth-callback`.
 
-und
+## 5. Verify cloud saves
 
-`goldrushtycoon://auth-callback`
+Create a test account, sign in, hire or upgrade an employee, then sign in using the same account on another device. The client stores a local backup and syncs the authenticated player's save to `public.game_saves`.
 
-Falls du eine eigene Domain nutzt, füge auch diese Website-Adresse hinzu.
+If cloud sync fails, the game continues using the local save and displays a save-status warning. Check the browser console and Supabase Logs for API / RLS errors.
 
-## 4. Google-Anmeldung konfigurieren
+## Security notes
 
-Google Login benötigt eigene OAuth-Zugangsdaten. Das ist eine einmalige Einrichtung in Google Cloud:
-
-1. Öffne https://console.cloud.google.com/ und erstelle ein Projekt.
-2. Richte den OAuth Consent Screen ein.
-3. Erstelle unter **APIs & Services → Credentials** eine OAuth Client ID vom Typ **Web application**.
-4. Als Authorized JavaScript origin trägst du ein:
-
-`https://fundedmc.github.io`
-
-5. Als Authorized redirect URI verwendest du exakt die Callback-URL, die Supabase unter **Authentication → Providers → Google** anzeigt. Sie sieht ungefähr so aus:
-
-`https://DEIN-PROJEKT.supabase.co/auth/v1/callback`
-
-6. Kopiere Client ID und Client Secret in den Google-Provider bei Supabase und aktiviere den Provider.
-
-Die Google Client ID und das Client Secret gehören in die Google/Supabase-Konfiguration, nicht in `config.js`. Nur Supabase URL und öffentlicher anon/publishable key kommen in die Website.
-
-## 5. Android- und Website-Version aktualisieren
-
-1. Committe `website/shared/config.js` und die SQL-Datei in GitHub.
-2. Push auf `main` veröffentlicht die Website und baut die Android-App neu.
-3. Die Android-App enthält dieselbe `website/`-Quelle. Sie nutzt für Google OAuth den Systembrowser und kehrt über `goldrushtycoon://auth-callback` in die App zurück.
-4. Installiere die neue APK, nachdem der GitHub-Workflow erfolgreich war.
-
-## 6. Wichtige Hinweise
-
-- Ohne Supabase-Konfiguration funktionieren Spiel und lokale Speicherung, aber nicht echte Konten oder geräteübergreifende Cloud-Saves.
-- Für Google OAuth muss die Android-App die registrierte Redirect-URL `goldrushtycoon://auth-callback` im Supabase-Projekt erlauben.
-- Cloud-Saves enthalten den Spielstand als JSON. Die RLS-Regeln verhindern, dass ein normal angemeldeter Spieler die Saves anderer Nutzer über die öffentliche API lesen oder ändern kann.
-- Ein clientseitiges Idle-Spiel kann von technisch versierten Nutzern manipuliert werden. Diese Architektur speichert Konten und Spielstände sicher pro Benutzer, ist aber keine manipulationssichere Echtgeld- oder Wettbewerbsplattform. Für Echtgeld, bezahlte Gegenstände oder eine faire globale Rangliste wäre zusätzliche serverseitige Validierung nötig.
-- Bitte aktiviere Supabase E-Mail-Bestätigung und richte einen eigenen SMTP-Anbieter ein, bevor du die Registrierung breit veröffentlichst.
+- Keep `service_role` keys, OAuth client secrets, database passwords and signing keys out of `website/`.
+- `anon` is a public client key; RLS policies are what restrict rows.
+- This project stores a client-authoritative idle-game state. It is suitable for a casual single-player game, not for competitive leaderboards, real-money balances or purchases without server validation.

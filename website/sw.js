@@ -1,15 +1,7 @@
-const CACHE = 'gold-rush-tycoon-business-v3';
+const CACHE = 'gold-rush-tycoon-mobile-v5';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './shared/styles.css',
-  './shared/config.js',
-  './shared/game.js',
-  './shared/cloud.js'
+  './', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+  './shared/styles.css', './shared/config.js', './shared/game.js'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -22,10 +14,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(event.request, copy));
-    }
+    if (response.ok) caches.open(CACHE).then(cache => cache.put(event.request, response.clone()));
     return response;
   }).catch(() => caches.match('./index.html'))));
 });

@@ -2,553 +2,325 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const STORAGE_KEY = 'gold-rush-tycoon-business-save-v3';
-  const SAVE_VERSION = 3;
-  const RESEARCH_MILESTONES = [10, 30, 75, 150, 300, 550, 900, 1400, 2100, 3100];
-  const BUSINESS_DEFS = [
-    { id:'coffee', name:'Corner Coffee', sector:'Gastronomie', icon:'coffee', desc:'Dein erstes Café. Kleine Umsätze, treue Stammkunden und ein solides Fundament.', baseCost:0, unlock:0, cycle:15, revenue:64, managerCost:1450 },
-    { id:'foodtruck', name:'Street Food Truck', sector:'Gastronomie', icon:'truck', desc:'Mobile Küche mit hoher Frequenz und kurzen Verkaufszyklen.', baseCost:2400, unlock:1900, cycle:18, revenue:330, managerCost:9800 },
-    { id:'retail', name:'Urban Retail', sector:'Einzelhandel', icon:'bag', desc:'Ein moderner Store mit mehreren Produktlinien und stabiler Nachfrage.', baseCost:14500, unlock:11500, cycle:23, revenue:1650, managerCost:56000 },
-    { id:'carwash', name:'Metro Car Care', sector:'Dienstleistung', icon:'car', desc:'Premium-Fahrzeugpflege mit wiederkehrenden Kunden und Zusatzservices.', baseCost:78000, unlock:65000, cycle:27, revenue:8200, managerCost:310000 },
-    { id:'fitness', name:'Pulse Fitness Club', sector:'Lifestyle', icon:'dumbbell', desc:'Mitgliedschaften, Personal Training und langfristige Kundenbindung.', baseCost:420000, unlock:360000, cycle:32, revenue:43000, managerCost:1750000 },
-    { id:'cinema', name:'Grand Cinema', sector:'Entertainment', icon:'film', desc:'Mehrere Säle, Premium-Sitze und volle Vorstellungen am Wochenende.', baseCost:2350000, unlock:2050000, cycle:39, revenue:245000, managerCost:9800000 },
-    { id:'hotel', name:'Meridian Hotel', sector:'Hospitality', icon:'hotel', desc:'Ein internationales Hotel mit Konferenzen, Suiten und Gastronomie.', baseCost:12800000, unlock:11200000, cycle:46, revenue:1450000, managerCost:54000000 },
-    { id:'logistics', name:'Northstar Logistics', sector:'Infrastruktur', icon:'factory', desc:'Regionale Warenströme, Lager und Lieferketten für große Marken.', baseCost:72000000, unlock:64000000, cycle:52, revenue:8900000, managerCost:305000000 },
-    { id:'software', name:'Vertex Software', sector:'Technologie', icon:'code', desc:'SaaS-Produkte und Unternehmenskunden mit skalierbaren Verträgen.', baseCost:410000000, unlock:370000000, cycle:59, revenue:56000000, managerCost:1850000000 },
-    { id:'realestate', name:'Aurelia Properties', sector:'Immobilien', icon:'home', desc:'Büroquartiere und Wohnanlagen in den gefragtesten Metropolen.', baseCost:2350000000, unlock:2100000000, cycle:66, revenue:330000000, managerCost:9800000000 }
-  ];
-
-  const RESEARCH_DEFS = [
-    { id:'market', name:'Marktanalysen', icon:'chart', desc:'Optimierte Preisgestaltung steigert den Umsatz aller Unternehmen um 8 % pro Stufe.', cost:2, max:10, effect:'+8 % globaler Umsatz' },
-    { id:'automation', name:'Prozessautomatisierung', icon:'target', desc:'Automatisierte Abläufe erhöhen die Managerleistung und verlängern die Offline-Zeit.', cost:3, max:5, effect:'+12 % Managerleistung · +2 h Offline-Zeit' },
-    { id:'logistics', name:'Lean Logistics', icon:'truck', desc:'Bessere Abläufe verkürzen jeden Produktionszyklus um 5 % pro Stufe.', cost:3, max:5, effect:'−5 % Zykluszeit' },
-    { id:'branding', name:'Premium Branding', icon:'spark', desc:'Stärkere Marken bringen mehr Ertrag aus manuellen Verkaufsaktionen.', cost:2, max:8, effect:'+25 % Verkaufsbonus' },
-    { id:'finance', name:'Corporate Finance', icon:'wallet', desc:'Effizientere Finanzabteilung senkt die Kosten für Manager.', cost:4, max:5, effect:'−8 % Managerkosten' },
-    { id:'hr', name:'Talent Acquisition', icon:'user', desc:'Professionelles Recruiting erhöht die Produktivität aller Standorte.', cost:5, max:5, effect:'+6 % globaler Umsatz' },
-    { id:'innovation', name:'Produktinnovation', icon:'flask', desc:'Neue Angebote erhöhen den Grundumsatz jedes Geschäfts.', cost:6, max:5, effect:'+10 % Grundumsatz' },
-    { id:'offline', name:'Always-On Operations', icon:'clock', desc:'Deine Firmen arbeiten länger, während du offline bist.', cost:5, max:4, effect:'+3 h Offline-Limit' }
-  ];
-
-  const ASSET_DEFS = [
-    { id:'billboard', name:'City Billboard', icon:'chart', desc:'Digitale Außenwerbung mit planbaren monatlichen Erträgen.', cost:22000, income:18, unit:'pro Sekunde', unlock:10000 },
-    { id:'warehouse', name:'Distribution Hub', icon:'factory', desc:'Ein eigenes Lager reduziert externe Kosten und liefert Mietumsätze.', cost:185000, income:175, unit:'pro Sekunde', unlock:90000 },
-    { id:'office', name:'Office Tower', icon:'building', desc:'Flexible Büroflächen in bester Lage mit langfristigen Mietverträgen.', cost:1850000, income:1650, unit:'pro Sekunde', unlock:950000 },
-    { id:'datacenter', name:'Data Center', icon:'code', desc:'Rechenleistung für Unternehmen mit langfristigen Serviceverträgen.', cost:22500000, income:20500, unit:'pro Sekunde', unlock:12000000 },
-    { id:'district', name:'Business District', icon:'home', desc:'Ein ganzer Stadtteil aus Büros, Shops und Premium-Wohnungen.', cost:360000000, income:335000, unit:'pro Sekunde', unlock:190000000 },
-    { id:'airport', name:'Regional Airport', icon:'globe', desc:'Logistik, Hangars und kommerzielle Flächen mit globaler Reichweite.', cost:6500000000, income:6200000, unit:'pro Sekunde', unlock:3500000000 }
-  ];
-
-  const CONTRACTS = [
-    { id:'first-expansion', title:'Erste Expansion', desc:'Gründe dein zweites Unternehmen und beweise, dass dein Modell skalierbar ist.', goal:2, type:'businesses', cash:850, rp:2 },
-    { id:'people-first', title:'Führung aufbauen', desc:'Stelle Manager für zwei deiner Unternehmen ein.', goal:2, type:'managers', cash:6200, rp:3 },
-    { id:'steady-growth', title:'Kontinuierliches Wachstum', desc:'Schließe insgesamt 25 Verkaufszyklen ab.', goal:25, type:'cycles', cash:18500, rp:4 },
-    { id:'upgrade-company', title:'Professionalisierung', desc:'Kaufe insgesamt 12 Unternehmens-Upgrades.', goal:12, type:'upgrades', cash:48000, rp:5 },
-    { id:'millionaire', title:'Die erste Million', desc:'Erreiche einen Unternehmenswert von einer Million.', goal:1000000, type:'worth', cash:125000, rp:7 },
-    { id:'real-estate', title:'Sachwerte aufbauen', desc:'Erwirb deine erste Immobilie.', goal:1, type:'assets', cash:350000, rp:8 },
-    { id:'global-brand', title:'Eine bekannte Marke', desc:'Schalte mindestens sechs verschiedene Branchen frei.', goal:6, type:'businesses', cash:950000, rp:10 },
-    { id:'investor-ready', title:'Kapitalmarktreif', desc:'Erreiche einen Unternehmenswert von 25 Millionen.', goal:25000000, type:'worth', cash:2800000, rp:16 }
-  ];
-
-  const money = (value) => {
-    const n = Math.max(0, Number(value) || 0);
-    if (n >= 1e15) return '$' + (n / 1e15).toFixed(2) + 'Q';
-    if (n >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
-    if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
-    if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
-    if (n >= 1e4) return '$' + (n / 1e3).toFixed(1) + 'K';
-    return '$' + Math.floor(n).toLocaleString('de-DE');
-  };
-  const number = (value) => Math.floor(Math.max(0, Number(value) || 0)).toLocaleString('de-DE');
-  const fmtTime = (seconds) => {
-    const s = Math.max(0, Math.ceil(seconds));
-    return s >= 60 ? Math.floor(s / 60) + ' Min. ' + (s % 60) + ' Sek.' : s + ' Sek.';
-  };
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name || 'building'}"></use></svg>`;
-  const todayKey = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
-
-  const freshBusinesses = () => Object.fromEntries(BUSINESS_DEFS.map((d, i) => [d.id, {
-    owned: i === 0, branches: i === 0 ? 1 : 0, level: i === 0 ? 1 : 0, manager: false,
-    progress: 0, ready: false, upgrades: {revenue:0, speed:0, marketing:0}
-  }]));
-
-  const defaultState = () => ({
-    version:SAVE_VERSION, cash:420, lifetimeCash:0, reputation:0, level:1, investorShares:0, researchPoints:0,
-    businesses:freshBusinesses(), research:Object.fromEntries(RESEARCH_DEFS.map(x=>[x.id,0])), assets:Object.fromEntries(ASSET_DEFS.map(x=>[x.id,false])),
-    claimedContracts:[], claimedResearchMilestones:[], totalCycles:0, totalUpgrades:0, manualSales:0, totalManagers:0,
-    dailyClaim:'', dailyStreak:0, lastSavedAt:Date.now(), lastSaleAt:0, chart:[], sound:false, username:'Founder'
-  });
-
-  let state = defaultState();
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (parsed && parsed.version === SAVE_VERSION) state = normalizeState({...defaultState(), ...parsed});
-  } catch (e) { state = defaultState(); }
-
-  let activeView = 'overview';
-  let toastTimer = 0;
-  let lastTick = Date.now();
-  let lastRender = 0;
-
-  function normalizeState(s) {
-    s.businesses = s.businesses || freshBusinesses();
-    for (const def of BUSINESS_DEFS) {
-      const b = s.businesses[def.id] || {};
-      s.businesses[def.id] = {
-        owned:!!b.owned, branches:Math.max(0,Number(b.branches)||0), level:Math.max(0,Number(b.level)||0),
-        manager:!!b.manager, progress:Math.max(0,Number(b.progress)||0), ready:!!b.ready,
-        upgrades:{revenue:0,speed:0,marketing:0,...(b.upgrades||{})}
-      };
+  const CONFIG = window.TYCOON_CONFIG || {};
+  const ACCOUNT_KEY = 'grt-mobile-accounts-v1';
+  const SESSION_KEY = 'grt-mobile-session-v1';
+  const SAVE_PREFIX = 'grt-mobile-save-v1-';
+  const CLOUD_CONFIGURED = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+  let cloudReady = false;
+  let supabaseClient = null;
+  async function ensureSupabase() {
+    if (!CLOUD_CONFIGURED) return false;
+    if (window.supabase && window.supabase.createClient) {
+      supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+      cloudReady = true; return true;
     }
-    s.research = {...Object.fromEntries(RESEARCH_DEFS.map(x=>[x.id,0])),...(s.research||{})};
-    s.assets = {...Object.fromEntries(ASSET_DEFS.map(x=>[x.id,false])),...(s.assets||{})};
-    s.claimedContracts = Array.isArray(s.claimedContracts)?s.claimedContracts:[];
-    s.claimedResearchMilestones = Array.isArray(s.claimedResearchMilestones)?s.claimedResearchMilestones:[];
-    s.chart = Array.isArray(s.chart)?s.chart.slice(-24):[];
-    for (const key of ['cash','lifetimeCash','reputation','level','investorShares','researchPoints','totalCycles','totalUpgrades','manualSales','totalManagers','dailyStreak']) s[key] = Math.max(0,Number(s[key])||0);
-    s.lastSavedAt = Number(s.lastSavedAt)||Date.now();
-    s.dailyClaim = String(s.dailyClaim||'');
-    s.username = String(s.username||'Founder').slice(0,24);
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script'); script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2'; script.async = true;
+      script.onload = resolve; script.onerror = () => reject(new Error('Cloud-Bibliothek konnte nicht geladen werden.'));
+      document.head.appendChild(script);
+    });
+    if (!window.supabase || !window.supabase.createClient) throw new Error('Cloud-Bibliothek ist nicht verfügbar.');
+    supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    cloudReady = true; return true;
+  }
+
+  const WORKERS = [
+    {id:'assistant',name:'Emma Keller',role:'Büroassistentin',desc:'Organisiert den täglichen Betrieb und hält alles in Bewegung.',cost:120,payout:8,interval:8.5,accent:'#b98c5b',glow:'#607b83',skin:'#e3ae8a',hair:'#48332c',shirt:'#55717b'},
+    {id:'seller',name:'Noah Weber',role:'Verkäufer',desc:'Bringt neue Kunden ins Geschäft und steigert den Umsatz.',cost:370,payout:25,interval:9.5,accent:'#7896b8',glow:'#536e87',skin:'#d39a78',hair:'#302c2a',shirt:'#49617b'},
+    {id:'barista',name:'Leni Bauer',role:'Barista',desc:'Bereitet Bestellungen zu und sorgt für zufriedene Gäste.',cost:1050,payout:76,interval:10.5,accent:'#b77e62',glow:'#80645c',skin:'#edc09f',hair:'#6e4935',shirt:'#96624e'},
+    {id:'stock',name:'Mateo Klein',role:'Lagerist',desc:'Füllt Regale auf und hält die Waren jederzeit verfügbar.',cost:3100,payout:230,interval:11.5,accent:'#a58d69',glow:'#6c765f',skin:'#c98e69',hair:'#342b27',shirt:'#6d765b'},
+    {id:'marketing',name:'Zoe Fischer',role:'Marketing-Managerin',desc:'Macht dein Unternehmen bekannter und gewinnt neue Kunden.',cost:9200,payout:690,interval:12.5,accent:'#a47fbd',glow:'#675b7b',skin:'#e5b292',hair:'#674235',shirt:'#80618f'},
+    {id:'teamlead',name:'Ben Hoffmann',role:'Teamleiter',desc:'Koordiniert die Mitarbeiter und verbessert die Abläufe.',cost:27500,payout:2100,interval:13.5,accent:'#769b8b',glow:'#526f68',skin:'#d7a07d',hair:'#4b3930',shirt:'#4d796d'},
+    {id:'manager',name:'Ava Schneider',role:'Filialmanagerin',desc:'Übernimmt Verantwortung für den gesamten Standort.',cost:81000,payout:6350,interval:14.5,accent:'#b99862',glow:'#796951',skin:'#f0c5a5',hair:'#71513f',shirt:'#9b794e'},
+    {id:'finance',name:'Leo Wagner',role:'Finanzberater',desc:'Optimiert Budgets und macht aus Einnahmen Wachstum.',cost:245000,payout:19500,interval:15.5,accent:'#6f9ab6',glow:'#526f84',skin:'#c58b69',hair:'#382f2a',shirt:'#4d718b'},
+    {id:'regional',name:'Mila Roth',role:'Regionalleiterin',desc:'Erweitert dein Geschäft und betreut mehrere Standorte.',cost:730000,payout:59000,interval:16.5,accent:'#bd8b9b',glow:'#795d70',skin:'#e7b79a',hair:'#624434',shirt:'#966b7c'},
+    {id:'director',name:'Elias Hartmann',role:'Geschäftsführer',desc:'Steuert die Strategie und erschließt neue Märkte.',cost:2200000,payout:182000,interval:17.5,accent:'#bd9c66',glow:'#746a4e',skin:'#d5a07c',hair:'#332a27',shirt:'#82704c'},
+    {id:'coo',name:'Nina Winter',role:'Betriebsleiterin',desc:'Skaliert Prozesse und sorgt für reibungslose Abläufe.',cost:6800000,payout:580000,interval:18.5,accent:'#8d9ac3',glow:'#5e6686',skin:'#edc2a3',hair:'#59433d',shirt:'#6878a0'},
+    {id:'ceo',name:'Paul Seidel',role:'Vorstandsvorsitzender',desc:'Führt das Unternehmen in die nächste Größenordnung.',cost:21500000,payout:1900000,interval:20,accent:'#c19e5c',glow:'#7c6946',skin:'#d9a780',hair:'#4b3b33',shirt:'#9a794b'}
+  ];
+
+  const GLOBAL_UPGRADES = [
+    {id:'cashier',name:'Moderne Kasse',desc:'Mehr Umsatz aus jedem einzelnen Auftrag.',icon:'wallet',base:180,growth:1.62,bonus:'+11 % Einnahmen pro Stufe'},
+    {id:'training',name:'Mitarbeiterschulung',desc:'Dein Team arbeitet effizienter und erzielt bessere Ergebnisse.',icon:'users',base:420,growth:1.68,bonus:'+15 % Mitarbeitereinnahmen'},
+    {id:'marketing',name:'Lokale Werbung',desc:'Mehr Kunden sorgen für zusätzliche Aufträge.',icon:'trend',base:950,growth:1.72,bonus:'+9 % Gesamteinnahmen'},
+    {id:'automation',name:'Arbeitsabläufe',desc:'Weniger Wartezeit zwischen den Einnahmen deiner Mitarbeiter.',icon:'clock',base:2100,growth:1.8,bonus:'−3 % Cooldown aller Mitarbeiter',max:20},
+    {id:'offline',name:'Schlüsselübergabe',desc:'Deine Mitarbeiter können länger ohne dich weiterarbeiten.',icon:'shield',base:5200,growth:2.1,bonus:'+1 Stunde Offline-Zeit',max:4}
+  ];
+
+  const icon = (name, size=16) => {
+    const paths = {
+      wallet:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v16H6.5A2.5 2.5 0 0 1 4 17.5v-11Z"/><path d="M4 7h15a2 2 0 0 1 2 2v2h-5a2 2 0 0 0 0 4h5v2M16 13h.01"/>',
+      users:'<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.5a3.5 3.5 0 0 1 0 6.8M18 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/>',
+      trend:'<path d="m3 17 6-6 4 4 8-9M15 6h6v6"/>',
+      clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+      shield:'<path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/>',
+      plus:'<path d="M12 5v14M5 12h14"/>',
+      arrow:'<path d="M12 19V5M6 11l6-6 6 6"/>'
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]||paths.trend}</svg>`;
+  };
+  const money = (value) => {
+    const n = Math.max(0,Number(value)||0);
+    if (n >= 1e12) return '$ ' + (n/1e12).toFixed(2) + ' T';
+    if (n >= 1e9) return '$ ' + (n/1e9).toFixed(2) + ' B';
+    if (n >= 1e6) return '$ ' + (n/1e6).toFixed(2) + ' M';
+    if (n >= 1e4) return '$ ' + (n/1e3).toFixed(1) + ' K';
+    return '$ ' + Math.floor(n).toLocaleString('de-DE');
+  };
+  const clean = (value) => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+  const accountStorage = () => { try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'{}'); } catch { return {}; } };
+  const writeAccounts = (a) => localStorage.setItem(ACCOUNT_KEY,JSON.stringify(a));
+  const randomBytes = (size) => { const b=new Uint8Array(size); crypto.getRandomValues(b); return b; };
+  const toB64 = (bytes) => btoa(String.fromCharCode(...bytes));
+  const fromB64 = (str) => Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+
+  let authTab = 'login';
+  let currentUser = null;
+  let authProvider = 'local';
+  let state = null;
+  let tickTimer = null;
+  let renderTimer = null;
+  let saveTimer = null;
+  let toastTimer = null;
+  let lastTick = Date.now();
+  let isLoadingCloud = false;
+
+  function showAuthMessage(message,type='info') {
+    const box=$('authMessage'); if(!box)return;
+    box.textContent=message; box.className='auth-message show '+type;
+  }
+  function clearAuthMessage(){ const box=$('authMessage'); if(box){box.textContent='';box.className='auth-message';} }
+  function setAuthTab(tab) {
+    authTab=tab;
+    $('loginTab').classList.toggle('active',tab==='login'); $('registerTab').classList.toggle('active',tab==='register');
+    $('loginTab').setAttribute('aria-selected',String(tab==='login')); $('registerTab').setAttribute('aria-selected',String(tab==='register'));
+    $('usernameField').classList.toggle('hidden',tab!=='register');
+    $('authTitle').textContent=tab==='register'?'Dein Unternehmen beginnt hier.':'Baue dein Unternehmen auf.';
+    $('authSubmitText').textContent=tab==='register'?'Konto erstellen':'Anmelden';
+    $('authPassword').autocomplete=tab==='register'?'new-password':'current-password';
+    $('confirmPasswordField').classList.toggle('hidden',tab!=='register');
+    $('authConfirmPassword').required=tab==='register';
+    $('passwordHint').textContent=tab==='register'?'Mindestens 8 Zeichen':'Dein Passwort';
+    clearAuthMessage();
+  }
+  function localModeMessage(){
+    $('localModeNote').textContent=cloudReady?'Cloud-Konto aktiviert: dein Spielstand kann auf deinen Geräten synchronisiert werden.':'Lokaler Kontomodus: Konto und Spielstand bleiben auf diesem Gerät. Richte Supabase ein, um geräteübergreifend zu synchronisieren.';
+    $('googleButton').disabled=!cloudReady;
+    $('googleNote').textContent=cloudReady?'Melde dich sicher über dein Google-Konto an.':'Google-Anmeldung wird nach der Cloud-Einrichtung verfügbar.';
+  }
+  async function derivePassword(password,salt) {
+    if(!crypto.subtle) throw new Error('Sichere Passwortverschlüsselung ist auf diesem Gerät nicht verfügbar. Öffne die HTTPS-Website oder aktualisiere Android System WebView.');
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},key,256);
+    return toB64(new Uint8Array(bits));
+  }
+  async function localRegister(username,email,password) {
+    const name=username.trim(); const mail=email.trim().toLowerCase();
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(name)) throw new Error('Der Benutzername muss 3–16 Zeichen haben und darf nur Buchstaben, Zahlen und _ enthalten.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) throw new Error('Bitte gib eine gültige E-Mail-Adresse ein.');
+    if(password.length<8) throw new Error('Dein Passwort muss mindestens 8 Zeichen lang sein.');
+    if(password!==$('authConfirmPassword').value) throw new Error('Die beiden Passwörter stimmen nicht überein.');
+    const accounts=accountStorage();
+    if(Object.values(accounts).some(a=>a.email===mail)) throw new Error('Für diese E-Mail-Adresse existiert bereits ein Konto.');
+    if(Object.values(accounts).some(a=>a.username.toLowerCase()===name.toLowerCase())) throw new Error('Dieser Benutzername ist bereits vergeben.');
+    const salt=randomBytes(16); const hash=await derivePassword(password,salt);
+    const id=crypto.randomUUID?crypto.randomUUID():toB64(randomBytes(18));
+    accounts[id]={id,username:name,email:mail,salt:toB64(salt),passwordHash:hash,createdAt:Date.now()};
+    writeAccounts(accounts); localStorage.setItem(SESSION_KEY,id);
+    return {id,username:name,email:mail,provider:'local'};
+  }
+  async function localLogin(email,password) {
+    const identifier=email.trim().toLowerCase();
+    const accounts=accountStorage();
+    const account=Object.values(accounts).find(a=>a.email===identifier||a.username.toLowerCase()===identifier);
+    if(!account) throw new Error('Konto nicht gefunden. Prüfe deine E-Mail oder erstelle ein neues Konto.');
+    const hash=await derivePassword(password,fromB64(account.salt));
+    if(hash!==account.passwordHash) throw new Error('Das Passwort stimmt nicht. Bitte versuche es erneut.');
+    localStorage.setItem(SESSION_KEY,account.id);
+    return {id:account.id,username:account.username,email:account.email,provider:'local'};
+  }
+  function localSession() {
+    const id=localStorage.getItem(SESSION_KEY); if(!id)return null;
+    const a=accountStorage()[id]; return a?{id:a.id,username:a.username,email:a.email,provider:'local'}:null;
+  }
+  function cloudUser(user) {
+    const metadata=user.user_metadata||{};
+    const fromEmail=(user.email||'Founder').split('@')[0].replace(/[^A-Za-z0-9_]/g,'').slice(0,16);
+    return {id:user.id,username:metadata.username||metadata.full_name||metadata.name||fromEmail||'Founder',email:user.email||'',provider:'cloud'};
+  }
+  async function authenticate(event) {
+    event.preventDefault(); clearAuthMessage();
+    const email=$('authEmail').value.trim(); const password=$('authPassword').value; const username=$('authUsername').value.trim();
+    $('authSubmit').disabled=true;
+    try {
+      if(cloudReady) {
+        if(authTab==='register') {
+          if(!/^[A-Za-z0-9_]{3,16}$/.test(username)) throw new Error('Der Benutzername muss 3–16 Zeichen haben und darf nur Buchstaben, Zahlen und _ enthalten.');
+          if(password.length<8) throw new Error('Dein Passwort muss mindestens 8 Zeichen lang sein.');
+          if(password!==$('authConfirmPassword').value) throw new Error('Die beiden Passwörter stimmen nicht überein.');
+          const emailRedirectTo=window.AndroidApp&&typeof window.AndroidApp.openExternal==='function'?'goldrushtycoon://auth-callback':window.location.origin+window.location.pathname;
+          const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username},emailRedirectTo}});
+          if(error) throw error;
+          if(data.session) await enterGame(cloudUser(data.user||data.session.user),'cloud');
+          else showAuthMessage('Konto angelegt. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach hier an.','success');
+        } else {
+          const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+          if(error) throw error;
+          await enterGame(cloudUser(data.user),'cloud');
+        }
+      } else {
+        const user=authTab==='register'?await localRegister(username,email,password):await localLogin(email,password);
+        await enterGame(user,'local');
+      }
+    } catch(error) { showAuthMessage(error.message||'Anmeldung fehlgeschlagen. Bitte versuche es erneut.','error'); }
+    finally { $('authSubmit').disabled=false; }
+  }
+  async function signInGoogle() {
+    if(!cloudReady)return;
+    try {
+      const redirectTo=window.AndroidApp&&typeof window.AndroidApp.openExternal==='function'?'goldrushtycoon://auth-callback':window.location.origin+window.location.pathname;
+      const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,skipBrowserRedirect:!!(window.AndroidApp&&window.AndroidApp.openExternal)}});
+      if(error)throw error;
+      if(window.AndroidApp&&data.url)window.AndroidApp.openExternal(data.url);
+      else if(data.url)window.location.assign(data.url);
+    } catch(error) { showAuthMessage(error.message||'Google-Anmeldung konnte nicht gestartet werden.','error'); }
+  }
+  async function handleNativeAuthCallback(callbackUrl) {
+    if(!callbackUrl)return;
+    try {
+      if(!supabaseClient) await ensureSupabase();
+      const url=new URL(callbackUrl); const code=url.searchParams.get('code');
+      if(code){const {error}=await supabaseClient.auth.exchangeCodeForSession(code);if(error)throw error;}
+      else {const params=new URLSearchParams(url.hash.replace(/^#/,''));const access_token=params.get('access_token');const refresh_token=params.get('refresh_token');if(access_token&&refresh_token){const {error}=await supabaseClient.auth.setSession({access_token,refresh_token});if(error)throw error;}}
+      const {data}=await supabaseClient.auth.getSession(); if(data.session)await enterGame(cloudUser(data.session.user),'cloud');
+    } catch(error) { showAuthMessage(error.message||'Die Google-Anmeldung konnte nicht abgeschlossen werden.','error'); }
+  }
+  window.handleNativeAuthCallback=handleNativeAuthCallback;
+
+  function defaultState() {
+    return {version:1,cash:260,lifetime:0,workers:WORKERS.map((w,i)=>({count:i===0?1:0,incomeLevel:0,speedLevel:0,elapsed:0})),upgrades:{cashier:0,training:0,marketing:0,automation:0,offline:0},createdAt:Date.now(),lastAt:Date.now(),lastQuickSale:0,totalHires:1,totalWorkerUpgrades:0,totalCycles:0,claimedMilestones:[],totalEarned:0};
+  }
+  function normalizeState(input) {
+    const base=defaultState(); const s={...base,...(input||{})};
+    s.cash=Math.max(0,Number(s.cash)||0);s.lifetime=Math.max(0,Number(s.lifetime)||0);s.totalEarned=Math.max(0,Number(s.totalEarned)||0);
+    s.workers=WORKERS.map((w,i)=>{const a=(input&&input.workers&&input.workers[i])||{};return{count:clamp(Math.floor(Number(a.count)||0),0,1000000),incomeLevel:clamp(Math.floor(Number(a.incomeLevel)||0),0,100),speedLevel:clamp(Math.floor(Number(a.speedLevel)||0),0,20),elapsed:clamp(Number(a.elapsed)||0,0,120)};});
+    s.upgrades={...base.upgrades,...((input&&input.upgrades)||{})};
+    for(const k of Object.keys(s.upgrades))s.upgrades[k]=clamp(Math.floor(Number(s.upgrades[k])||0),0,100);
+    s.claimedMilestones=Array.isArray(s.claimedMilestones)?s.claimedMilestones:[];
+    s.totalHires=Math.max(1,Math.floor(Number(s.totalHires)||1));s.totalWorkerUpgrades=Math.max(0,Math.floor(Number(s.totalWorkerUpgrades)||0));s.totalCycles=Math.max(0,Math.floor(Number(s.totalCycles)||0));
     return s;
   }
-
-  function cloneState() { return JSON.parse(JSON.stringify(state)); }
-  function ownBusinessCount() { return BUSINESS_DEFS.filter(d=>state.businesses[d.id].owned).length; }
-  function managerCount() { return BUSINESS_DEFS.filter(d=>state.businesses[d.id].owned && state.businesses[d.id].manager).length; }
-  function upgradeCount() { return BUSINESS_DEFS.reduce((sum,d)=>sum + Object.values(state.businesses[d.id].upgrades).reduce((a,b)=>a+(Number(b)||0),0),0); }
-  function assetCount() { return ASSET_DEFS.filter(d=>state.assets[d.id]).length; }
-  function globalMultiplier() { return (1 + state.investorShares * .06) * (1 + state.research.market * .08) * (1 + state.research.hr * .06); }
-  function managerMultiplier() { return 1 + state.research.automation * .12; }
-  function businessRevenue(def) {
-    const b = state.businesses[def.id];
-    if (!b.owned) return 0;
-    const revenue = def.revenue * Math.pow(1.17, Math.max(0,b.level-1)) * Math.max(1,b.branches) * (1 + b.upgrades.revenue * .18) * (1 + b.upgrades.marketing * .12) * (1 + state.research.innovation * .1);
-    return revenue * globalMultiplier();
-  }
-  function businessCycle(def) {
-    const b = state.businesses[def.id];
-    return Math.max(3, def.cycle * Math.pow(.92,b.upgrades.speed) * Math.pow(.95,state.research.logistics));
-  }
-  function businessRunIncome(def) {
-    const b = state.businesses[def.id];
-    if (!b.owned || !b.manager) return 0;
-    return businessRevenue(def) / businessCycle(def) * managerMultiplier();
-  }
-  function assetIncome() { return ASSET_DEFS.reduce((sum,d)=>sum+(state.assets[d.id]?d.income:0),0); }
-  function passiveIncome() { return BUSINESS_DEFS.reduce((sum,d)=>sum+businessRunIncome(d),0) + assetIncome(); }
-  function hourlyIncome() { return passiveIncome()*3600; }
-  function portfolioValue() {
-    const businessValue = BUSINESS_DEFS.reduce((sum,d)=>{ const b=state.businesses[d.id]; return sum+(b.owned ? d.baseCost*.42*b.branches*Math.pow(1.25,Math.max(0,b.level-1)) : 0); },0);
-    const assetsValue = ASSET_DEFS.reduce((sum,d)=>sum+(state.assets[d.id]?d.cost*.65:0),0);
-    return businessValue + assetsValue + state.cash;
-  }
-  function levelForWorth() { return Math.max(1,Math.floor(Math.log10(Math.max(1,portfolioValue()))*2.15)-3); }
-  function managerCost(def) { return Math.floor(def.managerCost * Math.pow(.92,state.research.finance)); }
-  function branchCost(def) { const b=state.businesses[def.id]; return Math.floor(Math.max(550,def.baseCost * .9) * Math.pow(1.72,Math.max(0,b.branches-1))); }
-  function levelCost(def) { const b=state.businesses[def.id]; return Math.floor(def.baseCost * .34 * Math.pow(1.58,Math.max(0,b.level-1)) * Math.max(1,b.branches)); }
-  function upgradeCost(def, kind) {
-    const b=state.businesses[def.id], level=b.upgrades[kind]||0;
-    const factors={revenue:1.0,speed:1.25,marketing:1.55};
-    return Math.floor(Math.max(110,def.baseCost*.22*factors[kind]) * Math.pow(1.68,level) * Math.max(1,b.branches*.75));
-  }
-  function researchCost(def) { return Math.ceil(def.cost * Math.pow(1.72,state.research[def.id]||0)); }
-  function saleValue() {
-    const best = BUSINESS_DEFS.filter(d=>state.businesses[d.id].owned).reduce((max,d)=>Math.max(max,businessRevenue(d)),0);
-    return (10 + best*.016 + portfolioValue()*.00012) * (1 + state.research.branding*.25) * globalMultiplier();
-  }
-  function addCash(amount) {
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    state.cash += amount;
-    state.lifetimeCash += amount;
-  }
-  function feedback(duration=14) {
-    try {
-      if (window.AndroidApp && typeof window.AndroidApp.vibrate === 'function') window.AndroidApp.vibrate(duration);
-      else if (navigator.vibrate) navigator.vibrate(duration);
-    } catch (e) { /* Haptics are optional. */ }
-  }
-  function showToast(message) {
-    const el=$('toast'); if(!el)return;
-    el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>el.classList.remove('show'),2100);
-  }
-  function setSaveStatus(text, mode='') {
-    const el=$('saveStatus'); if(!el)return;
-    el.className='save-status'+(mode?' '+mode:'');
-    el.lastElementChild.textContent=text;
-  }
-  function persist(dispatch=true) {
-    state.version=SAVE_VERSION;
-    state.lastSavedAt=Date.now();
-    try {
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-      const cloudConnected = !!(window.TycoonCloud && window.TycoonCloud.getUser && window.TycoonCloud.getUser());
-      setSaveStatus(cloudConnected?'Cloud-Sync ausstehend':'Lokal gespeichert', cloudConnected?'syncing':'');
+  function saveKey(){return SAVE_PREFIX+(currentUser?currentUser.id:'none');}
+  function cashSave(){try{localStorage.setItem(saveKey(),JSON.stringify(state));$('saveStatus').textContent='Spielstand lokal gespeichert';}catch(error){$('saveStatus').textContent='Speicher fast voll';}}
+  function setSaveStatus(text){const el=$('saveStatus');if(el)el.textContent=text;}
+  function queueCloudSave(){if(authProvider!=='cloud'||!supabaseClient||!currentUser)return;setSaveStatus('Synchronisiere …');clearTimeout(saveTimer);saveTimer=setTimeout(saveCloudNow,3500);}
+  async function saveCloudNow(){if(authProvider!=='cloud'||!supabaseClient||!currentUser||!state)return;try{const {error}=await supabaseClient.from('game_saves').upsert({user_id:currentUser.id,save_data:state,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;setSaveStatus('Cloud synchronisiert');}catch(error){console.error('Cloud save failed',error);setSaveStatus('Cloud-Speicherung nicht verfügbar');}}
+  function persist(){if(!state)return;state.lastAt=Date.now();cashSave();queueCloudSave();}
+  function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100);}
+  function setVisibleGame(visible){$('authGate').classList.toggle('hidden',visible);$('gameShell').classList.toggle('hidden',!visible);document.body.classList.toggle('game-active',visible);}
+  async function enterGame(user,provider) {
+    if(!user)return;
+    currentUser=user;authProvider=provider||user.provider||'local';
+    if(authProvider==='cloud'&&supabaseClient){
+      try{const {data:profile}=await supabaseClient.from('profiles').select('username').eq('id',user.id).maybeSingle();if(profile&&profile.username)currentUser.username=profile.username;}catch(error){console.warn('Could not load player profile.',error);}
     }
-    catch(e){setSaveStatus('Speicher voll','error');}
-    if(dispatch) window.dispatchEvent(new CustomEvent('tycoon-save-changed',{detail:{state:cloneState()}}));
-  }
-  window.persistGameNow=()=>persist();
-
-  function applyOfflineEarnings() {
-    const now=Date.now();
-    const elapsed=Math.max(0,(now-(state.lastSavedAt||now))/1000);
-    const maxHours=2 + state.research.automation*2 + state.research.offline*3;
-    const seconds=Math.min(elapsed,maxHours*3600);
-    if(seconds>20 && passiveIncome()>0){
-      const earned=passiveIncome()*seconds;
-      addCash(earned);
-      setTimeout(()=>{
-        $('offlineCopy').textContent=`Deine Manager und Immobilien haben ${Math.floor(seconds/60)} Minuten gearbeitet. Das Offline-Limit liegt aktuell bei ${maxHours} Stunden.`;
-        $('offlineAmount').textContent='+'+money(earned);
-        openModal('offlineModal');
-      },450);
+    state=defaultState();
+    const local=localStorage.getItem(saveKey());
+    const hadLocalSave=!!local;
+    if(local){try{state=normalizeState(JSON.parse(local));}catch{state=defaultState();}}
+    let offlineAmount=0; const now=Date.now(); const previous=Number(state.lastAt)||now;
+    if(authProvider==='cloud'&&supabaseClient){
+      isLoadingCloud=true;setSaveStatus('Lade Cloud-Spielstand …');
+      try{const {data,error}=await supabaseClient.from('game_saves').select('save_data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(data&&data.save_data){const remote=normalizeState(data.save_data);const remoteAt=Date.parse(data.updated_at||'')||0;const localAt=Number(state.lastAt)||0;if(remoteAt>=localAt||!local){state=remote;localStorage.setItem(saveKey(),JSON.stringify(state));}}}
+      catch(error){console.error('Cloud load failed',error);setSaveStatus('Lokaler Spielstand – Cloud nicht erreichbar');}
+      finally{isLoadingCloud=false;}
     }
-    state.lastSavedAt=now;
+    const elapsed=clamp((now-(Number(state.lastAt)||now))/1000,0,(4+state.upgrades.offline)*3600);
+    if(elapsed>15){offlineAmount=incomePerSecond()*elapsed;state.cash+=offlineAmount;state.lifetime+=offlineAmount;state.totalEarned+=offlineAmount;}
+    state.lastAt=now;currentUser.username=currentUser.username||user.username||(user.email||'Founder').split('@')[0];
+    $('accountName').textContent=currentUser.username;$('accountAvatar').textContent=(currentUser.username[0]||'G').toUpperCase();$('welcomeName').textContent=currentUser.username;
+    setVisibleGame(true);lastTick=Date.now();renderAll();cashSave();
+    if(offlineAmount>1){$('offlineMessage').textContent=`Deine Mitarbeiter haben ${Math.floor(elapsed/60)} Minuten weitergearbeitet.`;$('offlineAmount').textContent='+'+money(offlineAmount);$('rewardModal').classList.add('open');$('rewardModal').setAttribute('aria-hidden','false');}
+    if(tickTimer)clearInterval(tickTimer);tickTimer=setInterval(tick,250);
+    if(authProvider==='cloud'&&!hadLocalSave)saveCloudNow();
   }
-
-  function updateLevel() { state.level=levelForWorth(); state.reputation=Math.max(state.reputation,Math.floor(Math.sqrt(state.totalCycles)*2)+state.investorShares*8); }
-  function awardResearchMilestones() {
-    let awarded = 0;
-    for (let i = 0; i < RESEARCH_MILESTONES.length; i++) {
-      const threshold = RESEARCH_MILESTONES[i];
-      if (state.totalCycles >= threshold && !state.claimedResearchMilestones.includes(threshold)) {
-        state.claimedResearchMilestones.push(threshold);
-        state.researchPoints += 1 + Math.floor(i / 3);
-        awarded += 1 + Math.floor(i / 3);
-      }
-    }
-    if (awarded > 0) showToast(`Forschungsmeilenstein erreicht: +${awarded} RP.`);
+  function incomeMultiplier(){return Math.pow(1.11,state.upgrades.cashier)*Math.pow(1.15,state.upgrades.training)*Math.pow(1.09,state.upgrades.marketing);}
+  function speedMultiplier(){return Math.max(.45,1-.03*state.upgrades.automation);}
+  function workerInterval(def,index){const w=state.workers[index];return Math.max(3,def.interval*Math.pow(.92,w.speedLevel)*speedMultiplier());}
+  function workerPayout(def,index){const w=state.workers[index];return def.payout*Math.pow(1.28,w.incomeLevel)*incomeMultiplier();}
+  function incomePerSecond(){if(!state)return 0;return WORKERS.reduce((sum,d,i)=>{const w=state.workers[i];return sum+(w.count? w.count*workerPayout(d,i)/workerInterval(d,i):0);},0);}
+  function hireCost(def,index){const count=state.workers[index].count;return Math.ceil(def.cost*Math.pow(1.48,count));}
+  function payoutUpgradeCost(def,index){const level=state.workers[index].incomeLevel;return Math.ceil(def.cost*.58*Math.pow(1.58,level));}
+  function speedUpgradeCost(def,index){const level=state.workers[index].speedLevel;return Math.ceil(def.cost*.82*Math.pow(1.67,level));}
+  function globalUpgradeCost(def){return Math.ceil(def.base*Math.pow(def.growth,state.upgrades[def.id]||0));}
+  function teamCount(){return state.workers.reduce((sum,w)=>sum+w.count,0);}
+  function workerTotalLevel(){return state.workers.reduce((sum,w)=>sum+w.incomeLevel+w.speedLevel,0);}
+  function tick(){if(!state||!currentUser)return;const now=Date.now();const dt=clamp((now-lastTick)/1000,0,2);lastTick=now;let changed=false;
+    WORKERS.forEach((def,i)=>{const worker=state.workers[i];if(!worker.count)return;worker.elapsed+=dt;const interval=workerInterval(def,i);let safety=0;while(worker.elapsed>=interval&&safety++<5){worker.elapsed-=interval;const earned=worker.count*workerPayout(def,i);state.cash+=earned;state.lifetime+=earned;state.totalEarned+=earned;state.totalCycles+=worker.count;changed=true;}});
+    state.lastAt=now;if(changed){cashSave();queueCloudSave();}updateLiveNumbers();
   }
-  function tick(dt) {
-    if(dt<=0)return;
-    let changed=false;
-    for(const def of BUSINESS_DEFS){
-      const b=state.businesses[def.id]; if(!b.owned)continue;
-      const duration=businessCycle(def);
-      if(b.manager){
-        b.progress += dt * managerMultiplier();
-        let loops=0;
-        while(b.progress>=duration && loops<50){
-          b.progress-=duration;
-          addCash(businessRevenue(def));
-          state.totalCycles++;
-          changed=true;
-          loops++;
-        }
-      }else if(!b.ready){
-        b.progress=Math.min(duration,b.progress+dt);
-        if(b.progress>=duration){b.ready=true;changed=true;}
-      }
-    }
-    const property=assetIncome()*dt;
-    if(property>0){addCash(property);changed=true;}
-    if(changed) { awardResearchMilestones(); updateLevel(); }
+  function renderAvatar(def,index){
+    const clip='face'+index;
+    return `<svg viewBox="0 0 80 88" role="img" aria-label="Porträt von ${clean(def.name)}"><defs><clipPath id="${clip}"><rect x="0" y="0" width="80" height="88" rx="12"/></clipPath><linearGradient id="shirt${index}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${def.shirt}"/><stop offset="1" stop-color="#1d2b37"/></linearGradient></defs><g clip-path="url(#${clip})"><path d="M0 64 Q18 53 40 56 Q64 54 80 66V92H0Z" fill="url(#shirt${index})"/><path d="M26 61 40 73 54 61 59 88H21Z" fill="#e6dfd0" opacity=".8"/><path d="M29 36 Q28 15 41 13 Q56 14 56 36L53 55Q50 66 40 66Q28 64 26 52Z" fill="${def.skin}"/><path d="M24 37Q20 11 42 9Q63 10 58 38L53 29Q49 22 40 23Q31 22 27 33Z" fill="${def.hair}"/><path d="M27 37Q22 45 26 52L22 48Q19 37 24 29ZM55 35Q60 43 54 54L59 48Q63 35 57 28Z" fill="${def.hair}"/><path d="M33 40h.5M47 40h.5" stroke="#43332d" stroke-width="2.5" stroke-linecap="round"/><path d="M36 50q4 3 8 0" fill="none" stroke="#9b5b4f" stroke-width="1.6" stroke-linecap="round"/><path d="M31 34q3-3 6-1M44 33q3-2 6 1" fill="none" stroke="${def.hair}" stroke-width="2" stroke-linecap="round"/><path d="M37 67 40 73 43 67" fill="none" stroke="#aab7bf" stroke-width="1.2"/></g></svg>`;
   }
-
-  function currentContractProgress(c) {
-    if(c.type==='businesses')return ownBusinessCount();
-    if(c.type==='managers')return managerCount();
-    if(c.type==='cycles')return state.totalCycles;
-    if(c.type==='upgrades')return upgradeCount();
-    if(c.type==='worth')return portfolioValue();
-    if(c.type==='assets')return assetCount();
-    return 0;
+  function renderWorkerCard(def,index){
+    const w=state.workers[index];const owned=w.count>0;const hire=hireCost(def,index);const incomeCost=payoutUpgradeCost(def,index);const speedCost=speedUpgradeCost(def,index);const interval=workerInterval(def,index);const payout=workerPayout(def,index)*Math.max(1,w.count);const progress=owned?clamp(w.elapsed/interval*100,0,100):0;const remaining=owned?Math.max(0,interval-w.elapsed):interval;
+    const hireText=owned?'Weiter einstellen':'Einstellen';
+    return `<article class="worker-card" style="--worker-accent:${def.accent};--avatar-glow:${def.glow}">
+      <div class="worker-main"><div class="worker-avatar">${renderAvatar(def,index)}<span class="worker-level">LV. ${Math.max(1,w.incomeLevel+1)}</span></div>
+        <div class="worker-details"><div class="worker-role"><h3>${clean(def.name)}</h3><span class="worker-tag">${clean(def.role)}</span></div><p>${clean(def.desc)}</p><div class="worker-earnings"><span>${icon('trend',12)} <b>${owned?money(payout):money(def.payout)}</b> / Zyklus</span><span>${icon('clock',12)} <b>${interval.toFixed(1).replace('.',',')} Sek.</b></span>${owned?`<span>${icon('users',12)} <b>${w.count}×</b></span>`:''}</div></div>
+        <div class="worker-hire"><small>${owned?'NÄCHSTER MITARBEITER':'EINSTELLUNG'}</small><strong>${money(hire)}</strong><button class="btn-hire" type="button" data-action="hire" data-index="${index}" ${state.cash<hire?'disabled':''}>${icon('plus',12)} ${hireText}</button></div>
+      </div>
+      ${owned?`<div class="worker-progress"><div class="worker-progress-track"><span id="progress-${index}" style="width:${progress.toFixed(1)}%"></span></div><small id="timer-${index}">Nächste Zahlung ${remaining.toFixed(1).replace('.',',')} s</small></div>
+      <div class="worker-actions"><button class="upgrade-button" type="button" data-action="income" data-index="${index}" ${state.cash<incomeCost?'disabled':''}><span><b>Einkommen verbessern</b><small>+28 % pro Stufe · Stufe ${w.incomeLevel}</small></span><strong>${money(incomeCost)}</strong><i class="upgrade-symbol">${icon('trend',14)}</i></button><button class="upgrade-button" type="button" data-action="speed" data-index="${index}" ${state.cash<speedCost||w.speedLevel>=16?'disabled':''}><span><b>Cooldown verkürzen</b><small>−8 % pro Stufe · Stufe ${w.speedLevel}/16</small></span><strong>${w.speedLevel>=16?'MAX':money(speedCost)}</strong><i class="upgrade-symbol">${icon('clock',14)}</i></button></div>`:
+      `<div class="worker-locked"><span>${icon('lock',13)} Noch nicht eingestellt</span><small>Stelle diesen Mitarbeiter ein, um seinen Einnahmenzyklus zu aktivieren.</small></div>`}
+    </article>`;
   }
-
-  function renderMetrics() {
-    updateLevel();
-    $('metricCash').textContent=money(state.cash);
-    $('metricHourly').textContent=money(hourlyIncome());
-    $('metricWorth').textContent=money(portfolioValue());
-    $('metricReputation').textContent=number(state.reputation);
-    $('metricHourlySub').textContent=`${managerCount()} aktive Manager`;
-    $('metricWorthSub').textContent=`${ownBusinessCount()} Unternehmen · ${assetCount()} Immobilien`;
-    $('metricLevel').textContent=`Gründer-Level ${state.level}`;
-    $('businessNavCount').textContent=ownBusinessCount();
-    $('avatarInitial').textContent=(state.username||'G').slice(0,1).toUpperCase();
-    if(window.TycoonCloud && window.TycoonCloud.getUser()){
-      const u=window.TycoonCloud.getUser();
-      $('accountButtonLabel').textContent=state.username || (u.email||'Konto').split('@')[0];
-    }else $('accountButtonLabel').textContent='Gastkonto';
-    $('dailyDot').style.display=state.dailyClaim===todayKey()?'none':'inline-block';
-  }
-
-  function chartSvg() {
-    const data=state.chart.length?state.chart:[0,0,0,0,0,0,0,0,0,0,0,0];
-    const vals=data.slice(-18); const max=Math.max(1,...vals); const min=Math.min(...vals);
-    const points=vals.map((v,i)=>`${(i/(Math.max(1,vals.length-1)))*300},${90-((v-min)/(max-min||1))*76}`).join(' ');
-    const pointTokens=points.split(' ');
-    const first=pointTokens[0],last=pointTokens[pointTokens.length-1];
-    return `<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Umsatzverlauf"><defs><linearGradient id="chartGradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e8b964"/><stop offset="1" stop-color="#e8b964" stop-opacity="0"/></linearGradient></defs><path class="chart-grid" d="M0 15H300M0 52H300M0 90H300"/><polygon class="chart-fill" points="${first} ${points} 300,100 0,100"/><polyline class="chart-line" points="${points}"/><circle cx="${last.split(',')[0]}" cy="${last.split(',')[1]}" r="3.4" fill="#f2d394"/></svg>`;
-  }
-
-  function businessCard(def, compact=false) {
-    const b=state.businesses[def.id];
-    const allowed=portfolioValue()>=def.unlock && (def.id==='coffee'||state.businesses[BUSINESS_DEFS[BUSINESS_DEFS.findIndex(x=>x.id===def.id)-1]?.id]?.owned);
-    const baseIcon=icon(def.icon,21);
-    if(!b.owned){
-      const canUnlock=allowed&&state.cash>=def.baseCost;
-      return `<article class="business-card locked"><div class="business-card-top"><div class="business-card-icon">${baseIcon}</div><span class="business-tag">${esc(def.sector)}</span></div><h3>${esc(def.name)}</h3><div class="business-card-desc">${esc(def.desc)}</div><div class="business-earnings"><strong>${money(def.revenue)}</strong><span>pro Zyklus</span></div><div class="business-card-actions"><button class="button-small gold full" data-action="buy-business" data-id="${def.id}" ${!canUnlock?'disabled':''}>${icon('plus',12)} Eröffnen · ${money(def.baseCost)}</button></div>${!allowed?`<div class="lock-overlay">${icon('lock',24)}<strong>Noch nicht verfügbar</strong><small>Schalte zuerst die vorherige Branche frei.</small></div>`:''}</article>`;
-    }
-    const dur=businessCycle(def), pct=b.manager?Math.min(100,b.progress/dur*100):Math.min(100,b.progress/dur*100);
-    const earnings=businessRevenue(def);
-    const managerIncome=businessRunIncome(def);
-    const nextBranch=branchCost(def), nextLevel=levelCost(def);
-    const actionLabel=b.ready?'Umsatz abholen':'Produktion läuft';
-    return `<article class="business-card"><div class="business-card-top"><div class="business-card-icon">${baseIcon}</div><span class="business-tag">${esc(def.sector)} · LV ${b.level}</span></div><h3>${esc(def.name)}</h3><div class="business-card-desc">${esc(def.desc)}</div><div class="business-earnings"><strong>${money(earnings)}</strong><span>pro Zyklus</span></div><div class="mini-progress"><span style="width:${pct.toFixed(1)}%"></span></div><div class="cycle-line"><span>${b.manager?'Automatisiert':b.ready?'Umsatz bereit':'Nächster Umsatz'}</span><span>${b.manager?money(managerIncome)+'/Sek.':b.ready?'Jetzt abholen':fmtTime(dur-b.progress)}</span></div><div class="business-card-actions">${b.manager?`<button class="button-small success full" disabled>${icon('check',12)} Manager aktiv</button>`:`<button class="button-small gold full" data-action="collect" data-id="${def.id}" ${!b.ready?'disabled':''}>${icon('wallet',12)} ${actionLabel}</button>`}<button class="button-small" data-action="upgrade-business" data-id="${def.id}" title="Unternehmen ausbauen">Ausbau ${money(nextLevel)}</button></div>${!compact?`<div class="business-card-actions"><button class="button-small full" data-action="hire-manager" data-id="${def.id}" ${b.manager||state.cash<managerCost(def)?'disabled':''}>Manager · ${money(managerCost(def))}</button><button class="button-small full" data-action="buy-branch" data-id="${def.id}" ${state.cash<nextBranch?'disabled':''}>Standort · ${money(nextBranch)}</button></div><div class="business-card-actions compact-actions"><button class="button-small full" data-action="upgrade-specific" data-kind="revenue" data-id="${def.id}" ${state.cash<upgradeCost(def,'revenue')?'disabled':''}>Umsatz ${b.upgrades.revenue} · ${money(upgradeCost(def,'revenue'))}</button><button class="button-small full" data-action="upgrade-specific" data-kind="speed" data-id="${def.id}" ${state.cash<upgradeCost(def,'speed')?'disabled':''}>Tempo ${b.upgrades.speed} · ${money(upgradeCost(def,'speed'))}</button><button class="button-small full" data-action="upgrade-specific" data-kind="marketing" data-id="${def.id}" ${state.cash<upgradeCost(def,'marketing')?'disabled':''}>Marke ${b.upgrades.marketing} · ${money(upgradeCost(def,'marketing'))}</button></div><div class="progress-label"><span>${b.branches} Standort${b.branches===1?'':'e'} · ${b.manager?'Automatisiert':'Manuell'}</span><span>+${number(b.upgrades.revenue+b.upgrades.speed+b.upgrades.marketing)} Upgrades</span></div>`:''}</article>`;
-  }
-
-  function heroGraphic() {
-    return `<div class="hero-graphic" aria-hidden="true"><svg viewBox="0 0 230 205"><path class="ground" d="M8 188H224"/><path class="building-fill" d="M45 187V77l39-25 39 25v110Z"/><path class="building-fill" d="M115 187V30l42-17 42 17v157Z"/><path class="building-fill" d="M157 187v-92l31-19 31 19v92Z"/><path class="ground" d="M34 187h194"/><g class="window"><path d="M58 91h12v15H58zM83 91h12v15H83zM107 91h8v15h-8zM58 122h12v15H58zM83 122h12v15H83zM107 122h8v15h-8zM58 153h12v15H58zM83 153h12v15H83zM107 153h8v15h-8zM130 43h12v14h-12zM155 43h12v14h-12zM179 43h12v14h-12zM130 72h12v14h-12zM155 72h12v14h-12zM179 72h12v14h-12zM130 101h12v14h-12zM155 101h12v14h-12zM179 101h12v14h-12zM130 130h12v14h-12zM155 130h12v14h-12zM179 130h12v14h-12zM169 159h22v28h-22z"/></g></svg></div>`;
-  }
-
-  function overviewView() {
-    const top=BUSINESS_DEFS.filter(d=>state.businesses[d.id].owned).slice(0,3);
-    const latest=top.length?top.map(d=>`<div class="business-mini"><div class="business-icon">${icon(d.icon,18)}</div><div><div class="business-name">${esc(d.name)}</div><div class="business-meta">${state.businesses[d.id].branches} Standort${state.businesses[d.id].branches===1?'':'e'} · ${state.businesses[d.id].manager?'Manager aktiv':'Manuelle Leitung'}</div></div><div class="business-mini-right"><strong>${money(businessRevenue(d))}</strong><small>pro Zyklus</small></div></div>`).join(''):'<div class="empty-state">Noch keine Unternehmen vorhanden.</div>';
-    const topIncome=BUSINESS_DEFS.filter(d=>state.businesses[d.id].owned).sort((a,b)=>businessRunIncome(b)-businessRunIncome(a)).slice(0,4);
-    const recent=topIncome.map(d=>`<div class="stat-line"><span>${esc(d.name)}</span><strong>${money(businessRunIncome(d)*3600)}/h</strong></div>`).join('');
-    const next=BUSINESS_DEFS.find(d=>!state.businesses[d.id].owned);
-    const nextText=next?`${next.name} wird ab einem Unternehmenswert von ${money(next.unlock)} verfügbar.`:'Du hast alle Branchen erschlossen. Baue Standorte und Forschung weiter aus.';
-    return `<section class="empire-hero"><div class="hero-glow"></div>${heroGraphic()}<div class="hero-copy"><span class="hero-badge"><span class="badge-dot"></span> FOUNDER STATUS · LEVEL ${state.level}</span><h2>Dein Imperium wächst.<br>Dein nächster Schritt zählt.</h2><p>Investiere in deine Unternehmen, professionalisiere deine Abläufe und baue ein Netzwerk, das auch ohne dich Umsatz erwirtschaftet.</p><div class="hero-actions"><button class="button button-primary" data-action="manual-sale">${icon('trend',14)} Verkauf abschließen</button><button class="button button-quiet" data-view="businesses">Unternehmen ansehen ${icon('arrow',13)}</button></div><div class="hero-cash-line">Dein aktueller Unternehmenswert <strong>${money(portfolioValue())}</strong></div></div></section>
-    <div class="dashboard-grid"><div><div class="section-heading"><div><div class="section-kicker">OPERATIVER ÜBERBLICK</div><h2>Deine Unternehmen</h2><p>Alle Standorte und ihre aktuelle Leistung.</p></div><button class="button button-quiet" data-view="businesses">Alle anzeigen ${icon('arrow',13)}</button></div><div class="panel panel-pad"><div class="business-list">${latest}</div></div>
-    <div class="overview-columns" style="margin-top:14px"><section class="panel performance-card"><div class="panel-title-row"><h3>Umsatzentwicklung</h3><span class="business-tag">LETZTE STUNDEN</span></div><div class="chart-area">${chartSvg()}</div><div class="chart-caption"><span>Vor 18 Messpunkten</span><span>Jetzt</span></div></section><section class="panel panel-pad"><div class="panel-title-row"><h3>Nächster Meilenstein</h3>${icon('target',16)}</div><p class="panel-note">${esc(nextText)}</p><div class="progress-label"><span>Unternehmenswert</span><strong>${money(portfolioValue())}</strong></div><div class="mini-progress"><span style="width:${next?Math.min(100,portfolioValue()/Math.max(1,next.unlock)*100):100}%"></span></div><div class="stat-list"><div class="stat-line"><span>Aktive Manager</span><strong>${managerCount()} / ${ownBusinessCount()}</strong></div><div class="stat-line"><span>Forschungspunkte</span><strong>${number(state.researchPoints)} RP</strong></div></div></section></div></div>
-    <aside><section class="panel panel-pad"><div class="panel-title-row"><h3>Unternehmensleistung</h3><span class="business-tag">PRO STUNDE</span></div><div class="stat-list">${recent||'<div class="empty-state">Stelle Manager ein, um passive Umsätze zu erzielen.</div>'}</div><div class="stat-line"><span>Immobilien-Ertrag</span><strong>${money(assetIncome()*3600)}/h</strong></div><div class="stat-line"><span>Gesamtumsatz</span><strong>${money(hourlyIncome())}/h</strong></div></section><section class="panel panel-pad" style="margin-top:13px"><div class="panel-title-row"><h3>Unternehmensstrategie</h3>${icon('spark',16)}</div><p class="panel-note">${state.researchPoints>0?`Du hast ${number(state.researchPoints)} Forschungspunkte. Investiere in Marktanalysen und Automatisierung, um dein Wachstum zu beschleunigen.`:'Erledige Aufträge, um Forschungspunkte zu erhalten. Damit verbesserst du Prozesse und steigerst deine langfristige Rendite.'}</p><button class="button button-quiet" style="margin-top:13px;width:100%" data-view="research">Forschung öffnen ${icon('arrow',13)}</button></section></aside></div>`;
-  }
-
-  function businessesView() {
-    return `<div class="section-heading"><div><div class="section-kicker">DEIN PORTFOLIO</div><h2>Unternehmen & Standorte</h2><p>Eröffne neue Branchen, stelle Manager ein und baue deine Firmen systematisch aus.</p></div><span class="business-tag">${ownBusinessCount()} / ${BUSINESS_DEFS.length} BRANCHEN</span></div><div class="business-grid">${BUSINESS_DEFS.map(d=>businessCard(d)).join('')}</div>`;
-  }
-
-  function researchView() {
-    const nextMilestone = RESEARCH_MILESTONES.find(value => !state.claimedResearchMilestones.includes(value));
-    const milestoneProgress = nextMilestone ? Math.min(100, state.totalCycles / nextMilestone * 100) : 100;
-    const milestonePanel = nextMilestone
-      ? `<div class="panel panel-pad" style="margin-bottom:13px"><div class="panel-title-row"><h3>Nächster Forschungsmeilenstein</h3><span class="business-tag">+${1 + Math.floor(RESEARCH_MILESTONES.indexOf(nextMilestone) / 3)} RP</span></div><div class="stat-line"><span>Abgeschlossene Produktionszyklen</span><strong>${number(state.totalCycles)} / ${number(nextMilestone)}</strong></div><div class="contract-progress"><span style="width:${milestoneProgress}%"></span></div><p class="panel-note" style="margin-top:8px">Mit jedem erreichten Meilenstein erhältst du zusätzliche Forschungspunkte. Die Ziele werden mit deinem Unternehmen anspruchsvoller.</p></div>`
-      : `<div class="panel panel-pad" style="margin-bottom:13px"><div class="panel-title-row"><h3>Alle Forschungsmeilensteine erreicht</h3><span class="business-tag">ABGESCHLOSSEN</span></div><p class="panel-note">Du hast alle regulären Forschungs-Meilensteine abgeschlossen. Arbeite an neuen Branchen und Investor-Anteilen.</p></div>`;
-    const cards=RESEARCH_DEFS.map(d=>{
-      const lvl=state.research[d.id]||0,cost=researchCost(d),max=lvl>=d.max;
-      return `<article class="research-card"><div class="research-top"><div class="research-icon">${icon(d.icon,18)}</div><span class="level-pill">STUFE ${lvl} / ${d.max}</span></div><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><div class="research-bottom"><span class="research-cost">${max?'MAXIMAL':cost+' RP'}</span><button class="button-small gold" data-action="research" data-id="${d.id}" ${max||state.researchPoints<cost?'disabled':''}>${max?'Abgeschlossen':'Investieren'}</button></div></article>`;
-    }).join('');
-    return `<div class="section-heading"><div><div class="section-kicker">LANGFRISTIGE WETTBEWERBSVORTEILE</div><h2>Forschung & Entwicklung</h2><p>Nutze deine Forschungspunkte, um Margen, Produktivität und Automatisierung zu verbessern.</p></div><span class="business-tag">${number(state.researchPoints)} RP VERFÜGBAR</span></div><div class="panel panel-pad" style="margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;gap:14px"><div><div class="section-kicker">FORSCHUNGSBUDGET</div><div style="font-size:21px;font-weight:900;color:#f0d098">${number(state.researchPoints)} <span style="font-size:10px;color:#90a2b1">Forschungspunkte</span></div></div><p class="panel-note" style="max-width:330px">Forschungspunkte erhältst du durch abgeschlossene Aufträge und wichtige Unternehmensmeilensteine.</p></div>${milestonePanel}<div class="research-grid">${cards}</div>`;
-  }
-
-  function contractsView() {
-    return `<div class="section-heading"><div><div class="section-kicker">ZIELE UND VERTRÄGE</div><h2>Aufträge & Meilensteine</h2><p>Erfülle konkrete Ziele und investiere die Belohnungen in dein Wachstum.</p></div><span class="business-tag">${state.claimedContracts.length} / ${CONTRACTS.length} ABGESCHLOSSEN</span></div><div class="contract-grid">${CONTRACTS.map(c=>{
-      const progress=currentContractProgress(c),done=progress>=c.goal,claimed=state.claimedContracts.includes(c.id),pct=Math.min(100,progress/c.goal*100);
-      return `<article class="contract-card ${claimed?'complete':''}"><div class="section-kicker">UNTERNEHMENSAUFTRAG</div><h3>${esc(c.title)}</h3><p>${esc(c.desc)}</p><div class="contract-reward">Belohnung: ${money(c.cash)} + ${c.rp} RP</div><div class="contract-progress"><span style="width:${pct}%"></span></div><div class="contract-progress-label"><span>${c.type==='worth'?money(Math.min(progress,c.goal)):number(Math.min(progress,c.goal))} / ${c.type==='worth'?money(c.goal):number(c.goal)}</span><span>${Math.floor(pct)} %</span></div><button class="button-small ${claimed?'success':'gold'}" data-action="claim-contract" data-id="${c.id}" ${!done||claimed?'disabled':''}>${claimed?'Abgeschlossen':done?'Belohnung abholen':'In Arbeit'}</button></article>`;
-    }).join('')}</div>`;
-  }
-
-  function assetsView() {
-    const cards=ASSET_DEFS.map(d=>{
-      const owned=!!state.assets[d.id],available=portfolioValue()>=d.unlock;
-      return `<article class="asset-card"><div class="business-card-top"><div class="business-icon">${icon(d.icon,20)}</div><span class="business-tag">${owned?'IM BESITZ':'SACHWERT'}</span></div><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><div class="asset-value">${money(d.cost)}</div><div class="asset-yield">${owned?'Aktiver Cashflow: ': 'Ertrag: '}${money(d.income*3600)} / Stunde</div><button class="button-small ${owned?'success':'gold'} full" style="margin-top:13px" data-action="buy-asset" data-id="${d.id}" ${owned||!available||state.cash<d.cost?'disabled':''}>${owned?'Im Portfolio':!available?'Noch gesperrt':'Erwerben · '+money(d.cost)}</button>${!available?`<div class="progress-label"><span>Benötigter Unternehmenswert</span><span>${money(d.unlock)}</span></div>`:''}</article>`;
-    }).join('');
-    return `<div class="section-heading"><div><div class="section-kicker">LANGFRISTIGE VERMÖGENSWERTE</div><h2>Immobilien & Beteiligungen</h2><p>Baue neben deinen operativen Unternehmen ein zweites Standbein mit laufenden Erträgen auf.</p></div><span class="business-tag">${assetCount()} / ${ASSET_DEFS.length} ASSETS</span></div><div class="panel panel-pad" style="margin-bottom:13px"><div class="stat-list"><div class="stat-line"><span>Wert deiner Sachwerte</span><strong>${money(ASSET_DEFS.reduce((sum,d)=>sum+(state.assets[d.id]?d.cost:0),0))}</strong></div><div class="stat-line"><span>Passiver Immobilienertrag</span><strong>${money(assetIncome()*3600)} / Stunde</strong></div></div></div><div class="asset-grid">${cards}</div>`;
-  }
-
-  function profileView() {
-    const cloudUser=window.TycoonCloud&&window.TycoonCloud.getUser();
-    const name=state.username||cloudUser?.email?.split('@')[0]||'Founder';
-    return `<div class="section-heading"><div><div class="section-kicker">DEIN FORTSCHRITT</div><h2>Gründerprofil</h2><p>Verwalte deinen Spielstand und behalte deine Unternehmensgeschichte im Blick.</p></div><button class="button button-quiet" data-action="export-save">${icon('download',14)} Exportieren</button></div><div class="profile-layout"><div><div class="profile-hero"><div class="profile-large-avatar">${esc(name.slice(0,1).toUpperCase())}</div><div><h2>${esc(name)}</h2><p>${cloudUser?'Cloud-Konto verbunden':'Gastkonto · Lokaler Spielstand'} · Gründer-Level ${state.level}</p></div></div><div class="panel panel-pad"><div class="panel-title-row"><h3>Unternehmenskennzahlen</h3><span class="business-tag">KARRIERE</span></div><div class="profile-stat-grid"><div class="profile-stat"><span>GESAMTUMSATZ</span><strong>${money(state.lifetimeCash)}</strong></div><div class="profile-stat"><span>UNTERNEHMENSWERT</span><strong>${money(portfolioValue())}</strong></div><div class="profile-stat"><span>ABGESCHLOSSENE ZYKLEN</span><strong>${number(state.totalCycles)}</strong></div><div class="profile-stat"><span>MANUELLE VERKÄUFE</span><strong>${number(state.manualSales)}</strong></div><div class="profile-stat"><span>MANAGER</span><strong>${managerCount()}</strong></div><div class="profile-stat"><span>INVESTORENANTEILE</span><strong>${number(state.investorShares)}</strong></div></div></div><div class="panel panel-pad" style="margin-top:13px"><div class="panel-title-row"><h3>Spielstand</h3><span class="business-tag">V${SAVE_VERSION}</span></div><p class="panel-note">Dein Fortschritt wird automatisch auf diesem Gerät gesichert. Mit einem Konto kannst du den Spielstand zusätzlich mit Website und Android synchronisieren.</p><div class="business-card-actions"><button class="button-small gold full" data-action="export-save">Spielstand exportieren</button><button class="button-small full" data-action="import-save">Spielstand importieren</button></div><input type="file" id="importFile" accept="application/json" hidden></div></div><aside><section class="panel panel-pad"><div class="panel-title-row"><h3>Konto & Synchronisierung</h3>${icon('cloud',16)}</div><div class="stat-line"><span>Status</span><strong>${cloudUser?'Verbunden':'Nur lokal'}</strong></div><div class="stat-line"><span>Benutzername</span><strong>${cloudUser?esc(name):'Gast'}</strong></div><div class="stat-line"><span>Cloud-Speicher</span><strong>${cloudUser?'Aktiv':'Nicht verbunden'}</strong></div><button class="button button-primary button-wide" style="margin-top:14px" data-action="open-account">${cloudUser?'Kontoeinstellungen öffnen':'Konto erstellen / anmelden'}</button>${cloudUser?`<button class="button button-quiet button-wide" style="margin-top:8px" data-action="sync-now">Jetzt synchronisieren</button><button class="button button-quiet button-wide" style="margin-top:8px" data-action="sign-out">Abmelden</button>`:''}</section><section class="panel panel-pad" style="margin-top:13px"><div class="panel-title-row"><h3>Investor-Anteile</h3>${icon('crown',16)}</div><p class="panel-note">Deine Anteile erhöhen dauerhaft den Ertrag aller Unternehmen um 6 % pro Anteil.</p><div class="asset-value">${number(state.investorShares)} Anteile</div><button class="button button-quiet button-wide" style="margin-top:12px" data-action="open-investor">Investor-Börsengang ansehen</button></section></aside></div>`;
-  }
-
-  function renderView() {
-    const meta={overview:['DEIN UNTERNEHMEN','Guten Tag, Gründer.','Dein nächster großer Schritt beginnt mit einer guten Investition.'],businesses:['PORTFOLIO','Deine Unternehmen.','Baue neue Branchen auf und bringe jeden Standort auf das nächste Level.'],research:['STRATEGIE','Forschung mit Weitblick.','Investiere heute in bessere Margen und effizientere Abläufe von morgen.'],contracts:['ZIELE UND AUFTRÄGE','Jeder Fortschritt zählt.','Schließe Aufträge ab und verwandle Leistung in neue Möglichkeiten.'],assets:['VERMÖGENSAUFBAU','Werte schaffen.','Erweitere dein Portfolio um Sachwerte mit langfristigem Cashflow.'],profile:['PERSÖNLICHER BEREICH','Deine Gründerkarriere.','Deine Entscheidungen, dein Fortschritt und dein Unternehmensimperium.']}[activeView];
-    $('pageEyebrow').textContent=meta[0];$('pageTitle').textContent=meta[1];$('pageSubtitle').textContent=meta[2];
-    document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===activeView));
-    const views={overview:overviewView,businesses:businessesView,research:researchView,contracts:contractsView,assets:assetsView,profile:profileView};
-    $('viewContainer').innerHTML=views[activeView]();
-  }
-  function render() { renderMetrics(); renderView(); lastRender=Date.now(); }
-
-  function openModal(id) { $(id).classList.add('open'); $(id).setAttribute('aria-hidden','false'); }
-  function closeModals() { document.querySelectorAll('.modal-backdrop.open').forEach(el=>{el.classList.remove('open');el.setAttribute('aria-hidden','true');}); }
-
-  function manualSale() {
-    const now=Date.now();
-    if(now-state.lastSaleAt<1250){showToast('Der nächste Verkauf wird vorbereitet.');return;}
-    state.lastSaleAt=now;
-    const value=saleValue();addCash(value);state.manualSales++;state.reputation+=1;feedback(12);persist();renderMetrics();
-    showToast(`Verkauf abgeschlossen: +${money(value)}`);
-  }
-  function buyBusiness(id) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id);if(!def)return;
-    const idx=BUSINESS_DEFS.indexOf(def),previous=idx>0?state.businesses[BUSINESS_DEFS[idx-1].id].owned:true;
-    if(!previous||portfolioValue()<def.unlock||state.cash<def.baseCost)return;
-    state.cash-=def.baseCost;feedback(22);const b=state.businesses[id];b.owned=true;b.level=1;b.branches=1;b.progress=0;b.ready=false;state.reputation+=3;persist();render();showToast(`${def.name} wurde eröffnet.`);
-  }
-  function buyBranch(id) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id),b=state.businesses[id];if(!def||!b?.owned)return;
-    const cost=branchCost(def);if(state.cash<cost)return;
-    state.cash-=cost;b.branches++;persist();render();showToast(`Neuer Standort für ${def.name} eröffnet.`);
-  }
-  function upgradeBusiness(id) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id),b=state.businesses[id];if(!def||!b?.owned)return;
-    const cost=levelCost(def);if(state.cash<cost)return;
-    state.cash-=cost;b.level++;state.totalUpgrades++;persist();render();showToast(`${def.name} auf Level ${b.level} verbessert.`);
-  }
-  function hireManager(id) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id),b=state.businesses[id];if(!def||!b?.owned||b.manager)return;
-    const cost=managerCost(def);if(state.cash<cost)return;
-    state.cash-=cost;b.manager=true;b.progress=Math.min(b.progress,businessCycle(def));state.totalManagers++;persist();render();showToast(`Manager für ${def.name} eingestellt. Die Produktion läuft jetzt automatisch.`);
-  }
-  function upgradeBranch(id,kind) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id),b=state.businesses[id];if(!def||!b?.owned||!['revenue','speed','marketing'].includes(kind))return;
-    const cost=upgradeCost(def,kind);if(state.cash<cost)return;
-    state.cash-=cost;b.upgrades[kind]++;state.totalUpgrades++;persist();render();
-  }
-  function collectBusiness(id) {
-    const def=BUSINESS_DEFS.find(d=>d.id===id),b=state.businesses[id];if(!def||!b?.owned||b.manager||!b.ready)return;
-    const amount=businessRevenue(def);addCash(amount);feedback(16);state.totalCycles++;awardResearchMilestones();b.progress=0;b.ready=false;state.reputation++;persist();render();
-    showToast(`${def.name}: ${money(amount)} Umsatz eingesammelt.`);
-  }
-  function buyResearch(id) {
-    const def=RESEARCH_DEFS.find(d=>d.id===id);if(!def)return;
-    const lvl=state.research[id]||0,cost=researchCost(def);if(lvl>=def.max||state.researchPoints<cost)return;
-    state.researchPoints-=cost;state.research[id]++;feedback(18);persist();render();showToast(`${def.name} auf Stufe ${state.research[id]} verbessert.`);
-  }
-  function buyAsset(id) {
-    const def=ASSET_DEFS.find(d=>d.id===id);if(!def||state.assets[id]||portfolioValue()<def.unlock||state.cash<def.cost)return;
-    state.cash-=def.cost;state.assets[id]=true;persist();render();showToast(`${def.name} wurde deinem Portfolio hinzugefügt.`);
-  }
-  function claimContract(id) {
-    const c=CONTRACTS.find(x=>x.id===id);if(!c||state.claimedContracts.includes(id)||currentContractProgress(c)<c.goal)return;
-    state.claimedContracts.push(id);addCash(c.cash);state.researchPoints+=c.rp;state.reputation+=4;persist();render();showToast(`Auftrag abgeschlossen: +${money(c.cash)} und ${c.rp} Forschungspunkte.`);
-  }
-  function claimDaily() {
-    const day=todayKey();if(state.dailyClaim===day){showToast('Dein Tagesbonus wurde bereits abgeholt.');return;}
-    const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);const prev=[yesterday.getFullYear(),String(yesterday.getMonth()+1).padStart(2,'0'),String(yesterday.getDate()).padStart(2,'0')].join('-');
-    state.dailyStreak=state.dailyClaim===prev?state.dailyStreak+1:1;state.dailyClaim=day;
-    const reward=Math.max(180,Math.floor(260+portfolioValue()*.014))*Math.min(3,1+state.dailyStreak*.08);
-    addCash(reward);persist();renderMetrics();showToast(`Tagesbonus abgeholt: +${money(reward)}.`);
-  }
-  function investorGain() { return Math.max(0,Math.floor(Math.sqrt(state.lifetimeCash/5000000))-state.investorShares); }
-  function openInvestor() {
-    const gain=investorGain();
-    const body=`<div class="auth-info">Ein Börsengang setzt dein aktuelles Unternehmen zurück: Cash, Standorte, Manager, Immobilien und Forschung. Dein Gesamtumsatz und deine Investor-Anteile bleiben erhalten.</div><div class="profile-stat-grid"><div class="profile-stat"><span>NEUE ANTEILE</span><strong>${number(gain)}</strong></div><div class="profile-stat"><span>DAUERHAFTER BONUS</span><strong>+${(gain*6).toFixed(0)} %</strong></div></div><button class="button button-primary button-wide" style="margin-top:16px" data-action="confirm-investor" ${gain<1?'disabled':''}>${gain>0?'Börsengang durchführen':'Noch nicht bereit'}</button>`;
-    showCustomModal('Investor-Börsengang','Dein nächster Wachstumsschritt',body);
-  }
-  function showCustomModal(title,copy,body) {
-    const modal=$('accountModal');
-    $('accountModalBody').innerHTML=`<div class="auth-info">${esc(copy)}</div>${body}`;
-    $('accountTitle').textContent=title;openModal('accountModal');
-  }
-  function confirmInvestor() {
-    const gain=investorGain();if(gain<1)return;
-    state.investorShares+=gain;feedback(30);state.cash=420;state.businesses=freshBusinesses();state.research=Object.fromEntries(RESEARCH_DEFS.map(x=>[x.id,0]));state.researchPoints=0;state.assets=Object.fromEntries(ASSET_DEFS.map(x=>[x.id,false]));state.claimedContracts=[];state.claimedResearchMilestones=[];state.totalCycles=0;state.totalUpgrades=0;state.totalManagers=0;state.manualSales=0;state.reputation+=gain*8;persist();closeModals();activeView='overview';render();showToast(`Börsengang erfolgreich: ${gain} neue Investor-Anteile.`);
-  }
-  function exportSave() {
-    const data=JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2);
-    if(window.AndroidApp&&typeof window.AndroidApp.exportSave==='function'){window.AndroidApp.exportSave(data);return;}
-    const blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gold-rush-tycoon-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
-  }
-  function importSave() { const input=$('importFile');if(input)input.click(); }
-  function handleImport(file) {
-    const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result||''));if(!data||data.version!==SAVE_VERSION)throw new Error('Unbekannte Spielstand-Version.');if(!confirm('Deinen aktuellen Spielstand wirklich durch die importierte Datei ersetzen?'))return;state=normalizeState(data);persist();render();showToast('Spielstand erfolgreich importiert.');}catch(e){showToast(e.message||'Die Datei konnte nicht gelesen werden.');}};reader.readAsText(file);
-  }
+  function renderGlobalUpgrade(def){const level=state.upgrades[def.id]||0;const cost=globalUpgradeCost(def);const max=def.max||30;return `<article class="global-upgrade-card"><div class="global-upgrade-icon">${icon(def.icon,19)}</div><div class="global-upgrade-copy"><h3>${clean(def.name)}</h3><p>${clean(def.desc)}</p><div class="global-upgrade-meta"><span class="upgrade-level">STUFE ${level}/${max}</span><button class="btn-upgrade-global" type="button" data-action="global" data-id="${def.id}" ${state.cash<cost||level>=max?'disabled':''}>${level>=max?'MAX':money(cost)}</button></div></div></article>`;}
+  function renderAll(){if(!state)return;renderWorkers();renderGlobalUpgrades();updateLiveNumbers();renderMilestone();}
+  function renderWorkers(){ $('workerList').innerHTML=WORKERS.map(renderWorkerCard).join('');$('teamCount').textContent=String(teamCount()).padStart(2,'0')+' / 12 Rollen'; }
+  function renderGlobalUpgrades(){$('globalUpgradeList').innerHTML=GLOBAL_UPGRADES.map(renderGlobalUpgrade).join('');}
+  function updateLiveNumbers(){if(!state)return;const rate=incomePerSecond();$('cashValue').textContent=money(state.cash);$('incomeValue').textContent=money(rate)+' / Sek.';$('statCash').textContent=money(state.cash);$('statIncome').textContent=money(rate);$('statTeam').textContent=teamCount().toLocaleString('de-DE');$('ownedWorkers').textContent=teamCount().toLocaleString('de-DE');$('incomePerMinute').textContent=money(rate*60);WORKERS.forEach((def,i)=>{const w=state.workers[i];const interval=workerInterval(def,i);const fill=$('progress-'+i);const timer=$('timer-'+i);if(fill)fill.style.width=clamp(w.elapsed/interval*100,0,100).toFixed(1)+'%';if(timer)timer.textContent='Nächste Zahlung '+Math.max(0,interval-w.elapsed).toFixed(1).replace('.',',')+' s';});document.querySelectorAll('[data-action=hire]').forEach(button=>{const i=Number(button.dataset.index);button.disabled=state.cash<hireCost(WORKERS[i],i);});document.querySelectorAll('[data-action=income]').forEach(button=>{const i=Number(button.dataset.index);button.disabled=state.cash<payoutUpgradeCost(WORKERS[i],i);});document.querySelectorAll('[data-action=speed]').forEach(button=>{const i=Number(button.dataset.index);button.disabled=state.cash<speedUpgradeCost(WORKERS[i],i)||state.workers[i].speedLevel>=16;});document.querySelectorAll('[data-action=global]').forEach(button=>{const def=GLOBAL_UPGRADES.find(x=>x.id===button.dataset.id);button.disabled=!def||state.cash<globalUpgradeCost(def)||(state.upgrades[def.id]||0)>=(def.max||30);});}
+  function renderMilestone(){const goals=[{n:3,title:'Erstes richtiges Team',desc:'Stelle insgesamt 3 Mitarbeiter ein.',reward:250},{n:6,title:'Ein eingespieltes Team',desc:'Stelle insgesamt 6 Mitarbeiter ein.',reward:900},{n:12,title:'Kleine Belegschaft',desc:'Stelle insgesamt 12 Mitarbeiter ein.',reward:3500},{n:25,title:'Unternehmen wächst',desc:'Stelle insgesamt 25 Mitarbeiter ein.',reward:14000},{n:50,title:'Großer Arbeitgeber',desc:'Stelle insgesamt 50 Mitarbeiter ein.',reward:65000},{n:100,title:'Marktführer',desc:'Stelle insgesamt 100 Mitarbeiter ein.',reward:350000}];const target=goals.find(g=>!state.claimedMilestones.includes(g.n))||goals[goals.length-1];const index=goals.indexOf(target);$('milestoneTitle').textContent=target.title;$('milestoneDesc').textContent=target.desc;$('milestoneProgress').textContent=Math.min(teamCount(),target.n)+' / '+target.n;$('milestoneBar').style.width=clamp(teamCount()/target.n*100,0,100)+'%';$('milestoneReward').textContent='Belohnung: '+money(target.reward)+(teamCount()>=target.n?' · Wird beim nächsten Einstellen gutgeschrieben':'');}
+  function handleHire(index){const def=WORKERS[index],cost=hireCost(def,index);if(state.cash<cost)return showToast('Dafür fehlt dir noch etwas Geld.');state.cash-=cost;state.workers[index].count++;state.totalHires++;showToast(def.name+' wurde eingestellt.');const goals=[3,6,12,25,50,100];for(const g of goals){if(teamCount()>=g&&!state.claimedMilestones.includes(g)){const reward=({3:250,6:900,12:3500,25:14000,50:65000,100:350000})[g];state.cash+=reward;state.claimedMilestones.push(g);showToast('Meilenstein erreicht: +'+money(reward));break;}}renderAll();persist();}
+  function handleWorkerUpgrade(index,type){const def=WORKERS[index],w=state.workers[index];if(!w.count)return;const cost=type==='income'?payoutUpgradeCost(def,index):speedUpgradeCost(def,index);if(state.cash<cost)return showToast('Dafür fehlt dir noch etwas Geld.');if(type==='speed'&&w.speedLevel>=16)return;state.cash-=cost;if(type==='income')w.incomeLevel++;else w.speedLevel++;state.totalWorkerUpgrades++;showToast(type==='income'?'Einnahmen von '+def.name+' verbessert.':'Cooldown von '+def.name+' verkürzt.');renderAll();persist();}
+  function handleGlobalUpgrade(id){const def=GLOBAL_UPGRADES.find(x=>x.id===id);if(!def)return;const level=state.upgrades[id]||0;const cost=globalUpgradeCost(def);if(level>=(def.max||30)||state.cash<cost)return;state.cash-=cost;state.upgrades[id]=level+1;showToast(def.name+' auf Stufe '+(level+1)+' verbessert.');renderAll();persist();}
+  function quickSale(){const now=Date.now();if(now-state.lastQuickSale<12000){const sec=Math.ceil((12000-(now-state.lastQuickSale))/1000);return showToast('Der nächste Sonderauftrag ist in '+sec+' Sek. bereit.');}const bonus=Math.max(12,incomePerSecond()*6+teamCount()*3);state.cash+=bonus;state.lifetime+=bonus;state.totalEarned+=bonus;state.lastQuickSale=now;showToast('Sonderauftrag abgeschlossen: +'+money(bonus));persist();renderAll();}
+  function exportSave(){if(!state)return;const data=JSON.stringify({game:'Gold Rush Tycoon',version:1,username:currentUser.username,exportedAt:new Date().toISOString(),save:state},null,2);if(window.AndroidApp&&typeof window.AndroidApp.exportSave==='function'){window.AndroidApp.exportSave(data);return;}const blob=new Blob([data],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='gold-rush-tycoon-save.json';a.click();URL.revokeObjectURL(url);showToast('Spielstand wurde exportiert.');}
+  async function signOut(){if(tickTimer)clearInterval(tickTimer);if(state){persist();if(authProvider==='cloud')await saveCloudNow();}if(authProvider==='cloud'&&supabaseClient){const {error}=await supabaseClient.auth.signOut();if(error)console.error(error);}else localStorage.removeItem(SESSION_KEY);currentUser=null;state=null;authProvider='local';setVisibleGame(false);$('authPassword').value='';showToast('Du wurdest abgemeldet.');}
 
   document.addEventListener('click',(event)=>{
-    const view=event.target.closest('[data-view]');
-    if(view){event.preventDefault();activeView=view.dataset.view;render();window.scrollTo({top:0,behavior:'smooth'});return;}
-    const action=event.target.closest('[data-action]');if(!action)return;
-    const id=action.dataset.id;
-    switch(action.dataset.action){
-      case 'manual-sale':manualSale();break;
-      case 'buy-business':buyBusiness(id);break;
-      case 'buy-branch':buyBranch(id);break;
-      case 'upgrade-business':upgradeBusiness(id);break;
-      case 'upgrade-specific':upgradeBranch(id,action.dataset.kind);break;
-      case 'hire-manager':hireManager(id);break;
-      case 'collect':collectBusiness(id);break;
-      case 'research':buyResearch(id);break;
-      case 'buy-asset':buyAsset(id);break;
-      case 'claim-contract':claimContract(id);break;
-      case 'daily-reward':claimDaily();break;
-      case 'open-investor':openInvestor();break;
-      case 'confirm-investor':confirmInvestor();break;
-      case 'close-modal':closeModals();break;
-      case 'export-save':exportSave();break;
-      case 'import-save':importSave();break;
-      case 'open-account':openAccountModal();break;
-      case 'sign-out':if(window.TycoonCloud)window.TycoonCloud.signOut();break;
-      case 'sync-now':if(window.TycoonCloud)window.TycoonCloud.syncNow();break;
-      case 'auth-tab':renderAuthForm(action.dataset.tab);break;
-      case 'auth-submit':submitAuth(action.dataset.mode);break;
-      case 'google-auth':googleAuth();break;
-    }
+    const tab=event.target.closest('[data-auth-tab]');if(tab){setAuthTab(tab.dataset.authTab);return;}
+    const action=event.target.closest('[data-action]');if(action){const i=Number(action.dataset.index);if(action.dataset.action==='hire')handleHire(i);if(action.dataset.action==='income')handleWorkerUpgrade(i,'income');if(action.dataset.action==='speed')handleWorkerUpgrade(i,'speed');if(action.dataset.action==='global')handleGlobalUpgrade(action.dataset.id);return;}
+    const nav=event.target.closest('[data-scroll]');if(nav){document.getElementById(nav.dataset.scroll)?.scrollIntoView({behavior:'smooth',block:'start'});document.querySelectorAll('.bottom-nav-item[data-scroll]').forEach(x=>x.classList.toggle('active',x===nav));}
   });
-  document.addEventListener('change',(event)=>{if(event.target.id==='importFile'&&event.target.files?.[0])handleImport(event.target.files[0]);});
-  $('accountButton').addEventListener('click',openAccountModal);
-  document.querySelectorAll('.modal-backdrop').forEach(el=>el.addEventListener('click',(e)=>{if(e.target===el)closeModals();}));
-  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeModals();});
+  $('authForm').addEventListener('submit',authenticate);
+  $('googleButton').addEventListener('click',signInGoogle);
+  $('accountButton').addEventListener('click',()=>{if(confirm('Möchtest du dich wirklich abmelden? Dein aktueller Spielstand wird vorher gespeichert.'))signOut();});
+  $('bottomAccount').addEventListener('click',()=>{if(confirm('Möchtest du dich abmelden? Dein aktueller Spielstand wird vorher gespeichert.'))signOut();});
+  $('claimOffline').addEventListener('click',()=>{$('rewardModal').classList.remove('open');$('rewardModal').setAttribute('aria-hidden','true');});
+  $('rewardModal').addEventListener('click',(e)=>{if(e.target===$('rewardModal'))$('claimOffline').click();});
+  $('exportButton').addEventListener('click',exportSave);
+  $('quickSaleButton').addEventListener('click',quickSale);
+  window.persistGameNow=()=>{if(state)persist();};
+  window.TycoonGame={getState:()=>state,refresh:renderAll,exportSave};
 
-  let authMode='signin';
-  function openAccountModal() {
-    $('accountTitle').textContent='Dein Imperium. Überall.';
-    renderAuthForm(authMode);
-    openModal('accountModal');
-  }
-  function renderAuthForm(mode='signin',message='') {
-    authMode=mode;
-    const cloudConfigured=window.TycoonCloud&&window.TycoonCloud.isConfigured();
-    const user=window.TycoonCloud&&window.TycoonCloud.getUser();
-    if(user){
-      $('accountTitle').textContent='Konto verbunden';
-      $('accountModalBody').innerHTML=`<div class="auth-info">Du bist als <strong>${esc(state.username||user.email||'Founder')}</strong> angemeldet. Dein Fortschritt wird mit deinem Konto synchronisiert.</div><div class="stat-line"><span>E-Mail</span><strong>${esc(user.email||'Verbunden')}</strong></div><div class="stat-line"><span>Cloud-Speicher</span><strong>Aktiv</strong></div><button class="button button-quiet button-wide" style="margin-top:12px" data-action="sync-now">Jetzt synchronisieren</button><button class="button button-quiet button-wide" style="margin-top:8px" data-action="sign-out">Abmelden</button>`;
-      return;
+  async function initialize(){
+    setAuthTab('login');setVisibleGame(false);
+    if(CLOUD_CONFIGURED){
+      try { await ensureSupabase(); } catch(error) { console.warn('Cloud unavailable; local accounts remain available.',error); }
     }
-    $('accountTitle').textContent=mode==='signup'?'Konto erstellen':'Willkommen zurück.';
-    const configNote=cloudConfigured?'':'<div class="auth-info">Der Cloud-Dienst ist noch nicht eingerichtet. Das Spiel funktioniert bereits lokal. Für echte Konten, Google-Login und geräteübergreifende Spielstände musst du einmalig Supabase konfigurieren. Die Anleitung liegt im Projekt unter <strong>supabase/SETUP.md</strong>.</div>';
-    const disabled=cloudConfigured?'':'disabled';
-    $('accountModalBody').innerHTML=`${configNote}<div class="auth-tabs"><button class="auth-tab ${mode==='signin'?'active':''}" data-action="auth-tab" data-tab="signin">Anmelden</button><button class="auth-tab ${mode==='signup'?'active':''}" data-action="auth-tab" data-tab="signup">Registrieren</button></div>${mode==='signup'?`<div class="field"><label for="authUsername">BENUTZERNAME</label><input id="authUsername" maxlength="20" autocomplete="username" placeholder="z. B. alex_tycoon"></div>`:''}<div class="field"><label for="authEmail">E-MAIL-ADRESSE</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"></div><div class="field"><label for="authPassword">PASSWORT</label><input id="authPassword" type="password" minlength="8" autocomplete="${mode==='signup'?'new-password':'current-password'}" placeholder="Mindestens 8 Zeichen"></div>${message?`<div class="auth-error">${esc(message)}</div>`:''}<button class="button button-primary auth-submit" data-action="auth-submit" data-mode="${mode}" ${disabled}>${mode==='signup'?'Konto erstellen':'Anmelden'}</button><div class="auth-divider">ODER</div><button class="auth-google" data-action="google-auth" ${disabled}>${icon('google',16)} Mit Google fortfahren</button>${!cloudConfigured?'<div class="modal-footnote">Lokaler Gastmodus ist sofort spielbar. Für Cloud-Funktionen ist eine einmalige Einrichtung notwendig.</div>':''}`;
+    localModeMessage();
+    if(supabaseClient){
+      try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session){await enterGame(cloudUser(data.session.user),'cloud');return;}}
+      catch(error){console.error('Session restore failed',error);showAuthMessage('Deine Sitzung konnte nicht geladen werden. Bitte melde dich erneut an.','error');}
+      supabaseClient.auth.onAuthStateChange(async(event,session)=>{if(session&&(!currentUser||currentUser.id!==session.user.id))await enterGame(cloudUser(session.user),'cloud');});
+    } else {
+      const session=localSession();if(session){await enterGame(session,'local');return;}
+    }
+    // The game remains locked until a successful login or registration.
   }
-  async function submitAuth(mode) {
-    if(!window.TycoonCloud||!window.TycoonCloud.isConfigured()){showToast('Bitte zuerst Supabase konfigurieren.');return;}
-    const email=$('authEmail')?.value?.trim()||'',password=$('authPassword')?.value||'',username=$('authUsername')?.value?.trim()||'';
-    if(!email||!password){renderAuthForm(mode,'Bitte E-Mail und Passwort eingeben.');return;}
-    if(mode==='signup'&&password.length<8){renderAuthForm(mode,'Das Passwort muss mindestens 8 Zeichen lang sein.');return;}
-    if(mode==='signup'&&(!/^[a-zA-Z0-9_]{3,20}$/.test(username))){renderAuthForm(mode,'Der Benutzername muss 3–20 Zeichen haben und darf nur Buchstaben, Zahlen und _ enthalten.');return;}
-    try{
-      const btn=document.querySelector('[data-action="auth-submit"]');if(btn){btn.disabled=true;btn.textContent='Wird verarbeitet…';}
-      const result=mode==='signup'?await window.TycoonCloud.signUp(email,password,username):await window.TycoonCloud.signIn(email,password);
-      if(result.error)throw result.error;
-      if(mode==='signup'&&!result.data?.session){renderAuthForm('signin','Registrierung erfolgreich. Bitte bestätige deine E-Mail und melde dich danach an.');return;}
-      closeModals();showToast(mode==='signup'?'Konto erstellt.':'Willkommen zurück.');
-    }catch(error){renderAuthForm(mode,error.message||'Anmeldung fehlgeschlagen.');}
-  }
-  async function googleAuth() {
-    if(!window.TycoonCloud||!window.TycoonCloud.isConfigured()){showToast('Bitte zuerst Supabase konfigurieren.');return;}
-    try{const result=await window.TycoonCloud.signInGoogle();if(result?.error)throw result.error;}catch(error){renderAuthForm(authMode,error.message||'Google-Anmeldung fehlgeschlagen.');}
-  }
-
-  window.TycoonGame={
-    getState:cloneState,
-    loadCloud:(cloudState)=>{
-      if(!cloudState||cloudState.version!==SAVE_VERSION)return false;
-      state=normalizeState(cloudState);
-      applyOfflineEarnings();
-      persist(false);
-      render();
-      showToast('Cloud-Spielstand geladen.');
-      return true;
-    },
-    replaceState:(newState)=>{state=normalizeState(newState);persist(false);render();},
-    setUsername:(name)=>{if(name){state.username=String(name).slice(0,24);persist();render();}},
-    refresh:render
-  };
-
-  applyOfflineEarnings();
-  let historyTimer=Date.now();
-  setInterval(()=>{
-    const now=Date.now(),dt=Math.min(5,Math.max(0,(now-lastTick)/1000));lastTick=now;tick(dt);renderMetrics();
-    if(activeView!=='overview') renderView();
-    if(now-historyTimer>60000){state.chart.push(hourlyIncome());state.chart=state.chart.slice(-24);historyTimer=now;}
-  },1000);
-  setInterval(()=>persist(),7000);
-  window.addEventListener('beforeunload',()=>persist(false));
-  window.addEventListener('pagehide',()=>persist(false));
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist();});
-  render();
+  initialize();
 })();

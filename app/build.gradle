@@ -3,7 +3,7 @@ plugins {
 }
 
 def ciRunNumber = Math.max(1, (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-def ciVersionName = '2.0.' + ciRunNumber
+def ciVersionName = '3.0.' + ciRunNumber
 
 android {
     namespace 'com.goldrushtycoon.app'
@@ -13,8 +13,8 @@ android {
         applicationId 'com.goldrushtycoon.app'
         minSdk 23
         targetSdk 36
-        versionCode = ciRunNumber
-        versionName = ciVersionName
+        versionCode ciRunNumber
+        versionName ciVersionName
     }
 
     compileOptions {

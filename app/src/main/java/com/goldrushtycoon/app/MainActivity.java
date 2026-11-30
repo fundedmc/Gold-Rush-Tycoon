@@ -10,7 +10,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -29,7 +29,7 @@ import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
     private static final int REQUEST_EXPORT_SAVE = 4107;
-    private static final int BACKGROUND = Color.rgb(13, 18, 25);
+    private static final int BACKGROUND = Color.rgb(16, 21, 28);
     private static final String APP_ASSET_HOST = "appassets.androidplatform.net";
 
     private WebView webView;
@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
         Window window = getWindow();
         window.setStatusBarColor(BACKGROUND);
         window.setNavigationBarColor(BACKGROUND);
-        window.getDecorView().setSystemUiVisibility(0);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.setStatusBarContrastEnforced(false);
             window.setNavigationBarContrastEnforced(false);
@@ -64,7 +64,8 @@ public final class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(BACKGROUND);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
         webView.setFocusable(true);
@@ -126,33 +127,13 @@ public final class MainActivity extends Activity {
             }
         });
 
+        root.setFitsSystemWindows(true);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
         setContentView(root);
-        applySystemInsets(root);
-
         webView.loadUrl("https://" + APP_ASSET_HOST + "/assets/www/index.html");
-    }
-
-    private void applySystemInsets(FrameLayout root) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Window window = getWindow();
-            window.setDecorFitsSystemWindows(false);
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
-            root.setOnApplyWindowInsetsListener((view, insets) -> {
-                android.graphics.Insets safe = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
-                );
-                if (webView != null) {
-                    webView.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                }
-                return WindowInsets.CONSUMED;
-            });
-            root.requestApplyInsets();
-        }
     }
 
     private void openExternalUri(Uri uri) {
